@@ -174,6 +174,12 @@ tag is refused (`changed_without_version`), on the pull request already (the `SD
 version in `sdk/pyproject.toml`, a PATCH for a fix and a MINOR for an addition. Only "not found" counts as absent: any
 other answer of the registry (a refused token, a network error) stops the script.
 
+The tags also give CI an older SDK to test against: the job `contract (oldest SDK of the major)` of `ci.yml` installs
+the oldest release of the major (`scripts/sdk_release.py peer`: the first patch tagged of the SDK's `BASELINE`) in an
+interpreter of its own and runs the host's contract tests against its runner, over the socket transport
+(`app/tests/test_provider_peer_runner.py`). Until the baseline has its tag the runner is the checkout's own SDK and the
+job says so with a warning.
+
 `publish-provider-image.sh` builds the provider on the **published** base image (pulled first), has it print its labels,
 builds it with them for both platforms, pushes `ghcr.io/<owner>/musizeer-provider-<name>:<version>` (the version of the
 provider's `pyproject.toml`) and writes its entry in `<catalog-file>`, the same way as the development catalog below (the

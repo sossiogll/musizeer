@@ -46,6 +46,10 @@ def _version(repo: Path, version: str) -> None:
     _write(repo, "sdk/pyproject.toml", f'[project]\nname = "musizeer-sdk"\nversion = "{version}"\n')
 
 
+def _baseline(repo: Path, major: int, minor: int) -> None:
+    _write(repo, "sdk/src/musizeer_sdk/version.py", f'SDK_VERSION = "x"\n\nBASELINE: tuple[int, int] = ({major}, {minor})\n')
+
+
 @pytest.fixture
 def repo(tmp_path) -> Path:
     if shutil.which("git") is None:  # the CI runner has it; the application's image does not
@@ -53,6 +57,7 @@ def repo(tmp_path) -> Path:
     _git(tmp_path, "init", "-q")
     _version(tmp_path, "6.0.0")
     _write(tmp_path, "sdk/src/musizeer_sdk/interfaces.py", "PROVIDER_API_VERSION = 6\n")
+    _baseline(tmp_path, 6, 0)
     _write(tmp_path, "provider-base/Dockerfile", "FROM python:3.12-slim\n")
     _write(tmp_path, "app/main.py", "print('host')\n")
     _commit(tmp_path, "initial")
@@ -133,6 +138,64 @@ def test_a_folder_that_is_not_a_checkout_is_refused(tmp_path):
 def test_the_repository_itself_is_consistent():
     version, contract = script.sdk_version(ROOT), script.contract(ROOT)
     assert int(version.split(".")[0]) == contract
+    assert script.baseline(ROOT)[0] == contract
+
+
+# ---- the oldest release of the major, for the contract tests ----------------------------------
+
+def test_the_peer_is_the_first_patch_tagged_of_the_baseline_minor(repo):
+    for tag in ("sdk-v5.4.0", "sdk-v6.0.10", "sdk-v6.0.9", "sdk-v6.1.0", "sdk-v6.0.x"):
+        _tag(repo, tag)
+
+    assert script.peer(repo) == script.Peer("6.0.9", "sdk-v6.0.9", "tag")
+
+
+def test_a_baseline_without_its_tag_is_this_tree_when_the_tree_is_the_baseline(repo):
+    _tag(repo, "sdk-v5.4.0")
+
+    assert script.peer(repo) == script.Peer("6.0.0", "HEAD", "tree")
+
+
+def test_a_tree_past_an_untagged_baseline_is_refused_not_run_against_itself(repo):
+    _version(repo, "6.1.0")
+    _commit(repo, "SDK 6.1.0, while 6.0 has no tag")
+
+    with pytest.raises(script.SdkReleaseError) as refusal:
+        script.peer(repo)
+
+    assert refusal.value.code == "baseline_untagged"
+    assert "sdk-v6.0.*" in str(refusal.value) and "6.1.0" in str(refusal.value)
+
+
+def test_a_later_baseline_moves_the_peer(repo):
+    _tag(repo, "sdk-v6.0.0")
+    _baseline(repo, 6, 1)
+    _version(repo, "6.1.0")
+    _commit(repo, "6.0 is not supported any more")
+    _tag(repo, "sdk-v6.1.0")
+
+    assert script.peer(repo) == script.Peer("6.1.0", "sdk-v6.1.0", "tag")
+
+
+def test_a_baseline_of_another_major_is_refused(repo):
+    _baseline(repo, 5, 4)
+    _commit(repo, "the baseline was not moved with the major")
+
+    with pytest.raises(script.SdkReleaseError) as refusal:
+        script.peer(repo)
+
+    assert refusal.value.code == "baseline_mismatch"
+
+
+def test_the_peer_is_not_read_from_a_checkout_without_its_tags(repo, tmp_path):
+    shallow = tmp_path / "shallow"
+    _tag(repo, "sdk-v6.0.0")
+    subprocess.run(["git", "clone", "-q", "--depth", "1", f"file://{repo}", str(shallow)], check=True, capture_output=True)
+
+    with pytest.raises(script.SdkReleaseError) as refusal:
+        script.peer(shallow)
+
+    assert refusal.value.code == "shallow_checkout"
 
 
 # ---- the command line ---------------------------------------------------------------------------
@@ -143,6 +206,23 @@ def test_plan_prints_what_the_workflow_reads(repo, monkeypatch, capsys):
 
     assert script.main(["plan"]) == 0
     assert capsys.readouterr().out.splitlines() == ["version=6.0.0", "contract=6", "tag=sdk-v6.0.0", "state=new"]
+
+
+def test_peer_prints_what_the_job_reads(repo, monkeypatch, capsys):
+    monkeypatch.setattr(script, "ROOT", repo)
+    _tag(repo, "sdk-v6.0.0")
+
+    assert script.main(["peer"]) == 0
+    assert capsys.readouterr().out.splitlines() == ["version=6.0.0", "ref=sdk-v6.0.0", "source=tag"]
+
+
+def test_peer_says_when_the_runner_is_this_tree(repo, monkeypatch, capsys):
+    monkeypatch.setattr(script, "ROOT", repo)
+
+    assert script.main(["peer"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[:3] == ["version=6.0.0", "ref=HEAD", "source=tree"]
+    assert lines[3].startswith("::warning::") and "not a tagged release" in lines[3]
 
 
 def test_check_fails_a_pull_request_that_changes_a_tagged_version(repo, monkeypatch, capsys):
@@ -243,3 +323,16 @@ def test_every_pull_request_checks_the_sdk_version():
     job = _workflow("ci.yml")["jobs"]["sdk-version"]
     assert job["steps"][0]["with"]["fetch-depth"] == 0
     assert any(s.get("run") == "python3 scripts/sdk_release.py check" for s in job["steps"])
+
+
+def test_the_contract_job_runs_the_peer_tests_against_the_runner_of_the_oldest_release():
+    steps = _workflow("ci.yml")["jobs"]["contract-oldest-sdk"]["steps"]
+    assert steps[0]["with"]["fetch-depth"] == 0, "the sdk-v tags are read"
+    peer = next(i for i, s in enumerate(steps) if "sdk_release.py peer" in s.get("run", ""))
+    build = next(i for i, s in enumerate(steps) if 'git archive "$REF" sdk' in s.get("run", ""))
+    tests = next(i for i, s in enumerate(steps) if "tests/test_provider_peer_runner.py" in s.get("run", ""))
+    unskipped = next(i for i, s in enumerate(steps) if "skipped=\"0\"" in s.get("run", ""))
+    assert peer < build < tests < unskipped
+    assert steps[peer]["id"] == "peer" and steps[build]["env"]["REF"] == "${{ steps.peer.outputs.ref }}"
+    assert "peer/bin/pip\" install" in steps[build]["run"] and "peer/bin/python" in steps[tests]["env"]["TEST_PEER_SDK_PYTHON"]
+    assert steps[tests]["env"]["TEST_PEER_SDK_VERSION"] == "${{ steps.peer.outputs.version }}"

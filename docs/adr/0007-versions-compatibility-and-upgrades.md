@@ -189,6 +189,18 @@ workers, the gateway, the web app) is always updated by hand.
    *Done* (2026-10-17): the compatibility test simulates an older peer's strict codec; a run against real
    images built on 5.4 passed. A test against a runner of an older SDK release joins CI once the SDK has
    release tags of its own (§6).
+   *Done* (2026-12-01): the job `contract (oldest SDK of the major)` of `ci.yml` runs the host's contract tests
+   (`app/tests/test_provider_peer_runner.py`: every call of the contract, its exceptions, the failures the runner
+   classifies) through the socket transport against a runner of the oldest release of the major, installed from its tag
+   in an interpreter of its own (`git archive <tag> sdk`, a virtual environment); the test checks that the runner says
+   that release and does not import this checkout's SDK, and the job fails if the module was skipped. Decisions the text
+   above leaves open: the oldest release is the first patch tagged of `BASELINE` (`musizeer_sdk.version`, the minor a
+   peer that says nothing is taken for: declared, so moving support forward is one edit), not the smallest tag that
+   exists (`scripts/sdk_release.py peer`); while the baseline has no tag and this tree is the baseline (today: `6.0.0`,
+   tagged at the next merge into master; later, the first release of every major) the runner is built from this
+   tree, apart, and the job says so with a warning, never as a tagged release; a tree past an untagged baseline is
+   refused (`baseline_untagged`), since the oldest runner of the major cannot be built. The other half of §3.1's
+   test, a current runner against the host's oldest supported peer, is not in this job.
 3. **Database guard** (§4): backup in `init`, `schema_info` and the start check, the `phase` of every
    migration and its test (the existing ones are classified once).
    *Interactions (added 2026-10-24, revised the same day):* ADR-0010 (the rename to Musizeer, with ADR-0008 and ADR-0009
@@ -213,7 +225,7 @@ workers, the gateway, the web app) is always updated by hand.
    releases are (no second path started by a tag pushed by hand); the sources of the image are `sdk/` and `provider-base/`,
    and changing them under a tagged version is refused, on the pull request already; `6.0.0`, published before the tags
    (pushed again on every merge until now, from sources unchanged since the last one), is kept as it is and gets its tag
-   on the next merge. The test against a runner of an older SDK release (step 2) can now use these tags: still to do.
+   on the next merge. The test against a runner of an older SDK release uses these tags (step 2, 2026-12-01).
 5. **Updates** (§5.1): the check and its page in Administration, and the automatic updates of providers.
    *Done* (2026-11-27): the check (`check_for_updates`) and the automatic updates of providers, the routine
    `auto_update_providers` (`services/sources.py`, `apply_compatible_updates`; [docs/catalog.md](../catalog.md)). Decisions
