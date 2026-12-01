@@ -45,9 +45,10 @@ describe("the error codes of the approval policy are translated", () => {
   });
 });
 
-// The refusals of the root folders and of the folder settings (ADR-0008; app/openapi.yaml: FoldersNotSet, RootRefused).
+// The refusals of the download gate, of the root folders and of the folder settings (ADR-0008; app/openapi.yaml:
+// DownloadsBlocked, RootRefused).
 const FOLDER_CODES = [
-  "working_folder_not_set", "library_folder_not_set", "root_not_found", "root_path_invalid", "root_label_invalid", "root_path_in_use",
+  "working_folder_not_set", "library_folder_not_set", "no_download_provider", "root_not_found", "root_path_invalid", "root_label_invalid", "root_path_in_use",
   "root_in_use", "confirmation_required", "gateway_refused", "gateway_unreachable", "folder_value_invalid", "folder_path_invalid",
   "folder_root_not_found", "folder_leaves_root", "folder_root_refused", "folder_not_mounted",
 ];

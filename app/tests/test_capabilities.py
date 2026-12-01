@@ -32,7 +32,7 @@ from routes.auth import router as auth_router
 from routes.users_auth import router as account_router
 from services import downloads
 
-from tests.conftest import FakeAuthManager, FakeRegistry
+from tests.conftest import FakeAuthManager, FakeDownloadProvider, FakeRegistry
 from tests.database import seed_system_user
 from tests.test_download_permissions import _Catalog
 
@@ -89,7 +89,7 @@ def app_for(engine, monkeypatch):
             with Session(engine) as s:
                 yield s
 
-        registry = FakeRegistry(metadata=[_Catalog()])
+        registry = FakeRegistry(metadata=[_Catalog()], downloads=[FakeDownloadProvider()])
         app.dependency_overrides[get_session] = _session
         app.dependency_overrides[deps.get_config] = lambda: config
         app.dependency_overrides[deps.get_registry] = lambda: registry

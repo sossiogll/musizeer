@@ -316,7 +316,8 @@ another (downloaded by one, stored by another) is staged into the second provide
 call. A provider that has to read or write the user's own folders declares which `folder` setting names them (the
 administrator chooses a root folder and a path inside it; the provider gets the absolute path), and the gateway grants
 those folders after checking them against the root folders the host declared. While the working folder, or the storage
-provider's library folder, is not set, downloads are blocked (`working_folder_not_set`, `library_folder_not_set`). See
+provider's library folder, is not set, downloads are blocked (`working_folder_not_set`, `library_folder_not_set`), and so
+they are while no download provider runs (`no_download_provider`). See
 [ADR-0003](adr/0003-provider-file-exchange-workspace.md) and [`gateway.md`](gateway.md#sockets-volumes-and-permissions).
 
 ## Main flows

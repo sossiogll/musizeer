@@ -56,7 +56,7 @@ from services.credentials import (
 )
 from services.linked_accounts import linked_accounts
 
-from tests.conftest import FakeAuthManager, FakeMetadataProvider, FakeRegistry, FakeSyncProvider, make_track
+from tests.conftest import FakeAuthManager, FakeDownloadProvider, FakeMetadataProvider, FakeRegistry, FakeSyncProvider, make_track
 from tests.database import seed_system_user
 from tests.loopback import as_proxy
 from tests.playlists_support import PlaylistSyncProvider, Source
@@ -611,7 +611,7 @@ def test_in_open_mode_the_owners_likes_are_downloaded_without_a_request(engine, 
 
     session = open_instance
     queued = []
-    monkeypatch.setattr(jobs, "get_registry", lambda: FakeRegistry())
+    monkeypatch.setattr(jobs, "get_registry", lambda: FakeRegistry(downloads=[FakeDownloadProvider()]))
     monkeypatch.setattr(jobs, "get_config", lambda: ConfigManager(engine=engine))
     monkeypatch.setattr(downloads, "get_config", lambda: ConfigManager(engine=engine))
     monkeypatch.setattr(downloads, "enqueue_track", lambda track, session, **kw: (

@@ -34,7 +34,7 @@ from routes.system.progress import event_visible_to
 from services import downloads, library_jobs
 from services.config_manager import ConfigManager
 
-from tests.conftest import FakeAuthManager, FakeMetadataProvider, FakeRegistry, make_track
+from tests.conftest import FakeAuthManager, FakeDownloadProvider, FakeMetadataProvider, FakeRegistry, make_track
 
 
 @pytest.fixture
@@ -104,7 +104,7 @@ def world(engine, events, alive, dispatcher):
 
     app.dependency_overrides[get_session] = _session
     app.dependency_overrides[deps.get_config] = lambda: config
-    app.dependency_overrides[deps.get_registry] = lambda: FakeRegistry()
+    app.dependency_overrides[deps.get_registry] = lambda: FakeRegistry(downloads=[FakeDownloadProvider()])
     users = {name: _user(engine, name, role) for name, role in (("alice", "user"), ("bob", "user"), ("root", "admin"))}
     headers = {name: {"Authorization": f"Bearer {create_access_token(u.id, u.role)}"} for name, u in users.items()}
     with TestClient(app) as client:
@@ -450,7 +450,7 @@ def test_the_download_sync_task_counts_what_it_checked_and_queued(engine, events
         run = store.create_run(session, user.id, "download_sync", params={"time_range": "all"})
     queued = []
     monkeypatch.setattr(tasks, "engine", engine)
-    monkeypatch.setattr(tasks, "get_registry", lambda: FakeRegistry())
+    monkeypatch.setattr(tasks, "get_registry", lambda: FakeRegistry(downloads=[FakeDownloadProvider()]))
     monkeypatch.setattr(tasks, "get_config", lambda: ConfigManager(engine=engine))
     monkeypatch.setattr(downloads, "enqueue_track", lambda track, session, **kw: (
         queued.append(track.title), downloads.EnqueueResult(downloads.QUEUED, "t", "d"))[1])

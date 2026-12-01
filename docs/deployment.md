@@ -436,6 +436,7 @@ it is the version it was built as (a build argument; compose does not forward it
 | `app` or a worker exits at start with "The database is behind" or "cannot run on this database" | The schema is not one this version can use: [The backup `init` takes, and going back](#the-backup-init-takes-and-going-back). |
 | The browser is sent to `localhost` after signing in at a service | `MUSIZEER_PUBLIC_URL` is not set ([The public URL](#the-public-url)). |
 | Downloads answer `working_folder_not_set` or `library_folder_not_set` | A folder is not set, or its root is refused by the gateway (Administration > Root folders says why): [Folders](#folders). |
+| Downloads answer `no_download_provider` | No download provider is installed, or the gateway does not run it (Administration > Providers). |
 | A provider cannot read or write files | The working folder is not mounted at the same path in the application, the workers and the gateway, or its root is refused ([Folders](#folders)). |
 | The existing library is not imported | The *System routines* page: *Import the existing library* says `waiting` until a storage provider is installed, configured and answering. |
 
