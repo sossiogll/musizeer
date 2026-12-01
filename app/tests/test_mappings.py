@@ -23,11 +23,12 @@ from core.user_auth import create_access_token
 from db import mapping_store
 from db.engine import get_session
 from db.models import Download, LibraryEntry, RootMapping, TrackRecord, User
+from db.track_store import find_or_create_track
 from routes import deps
 from routes.mappings import router as mappings_router
 from services import mappings
 from services.config_manager import ConfigManager
-from tests.conftest import FakeDownloadProvider, FakeRegistry, FakeSyncProvider, write_flac
+from tests.conftest import FakeDownloadProvider, FakeRegistry, FakeSyncProvider, make_track, write_flac
 from tests.folders_support import FolderStorage, add_root, store_provider_folder
 
 
@@ -166,7 +167,9 @@ def test_a_delegate_that_cannot_locate_is_verified_by_a_file_it_reported(world, 
     (world.library / "Artist" / "Album" / "01 - x.flac").write_bytes(b"x")
     delegate = Delegate(world.library, locate=False, files=["/data/media/Artist/Album/01 - x.flac"])
     with Session(engine) as session:
-        session.add(Download(track_id="t", status=ds.DOWNLOADED, provider_used="delegate", delegation_handle="7",
+        # The download points at a real track: foreign keys are enforced on PostgreSQL.
+        track_id = find_or_create_track(make_track(title="x", artist="Artist", album="Album"), session).internal_id
+        session.add(Download(track_id=track_id, status=ds.DOWNLOADED, provider_used="delegate", delegation_handle="7",
                              completed_at=datetime.now(timezone.utc)))
         session.commit()
         mapping = mappings.verify(session, world.config, world.registry(delegate), "delegate")
