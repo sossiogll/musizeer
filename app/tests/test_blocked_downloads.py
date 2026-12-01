@@ -1,6 +1,7 @@
 """
 While a folder is not set the product is BLOCKED, not guessing (ADR-0008): the one download gate refuses with
-``working_folder_not_set`` or ``library_folder_not_set`` for every entry point (track, album, playlist, artist, the likes
+``working_folder_not_set`` or ``library_folder_not_set`` (and, with the folders set, ``no_download_provider`` while no
+download provider runs) for every entry point (track, album, playlist, artist, the likes
 download, a retry, an approval), nothing is queued and no approval request is recorded; a task queued before the setting
 was cleared ends failed and retriable; the other entries that need a workspace refuse the same way. The real
 ``ConfigManager.workspace_dir`` is used (the suite's autouse fixture replaces it with a temporary folder).
@@ -18,7 +19,7 @@ from db.track_store import find_or_create_track
 from services import downloads, folders
 from services.config_manager import ConfigManager
 from services.folders import FoldersNotReady
-from tests.conftest import FakeAuthManager, FakeRegistry, FakeSyncProvider
+from tests.conftest import FakeAuthManager, FakeDownloadProvider, FakeRegistry, FakeSyncProvider
 from tests.download_requests_support import Catalog, Harness, downloads_of, intents_of, requests_of, tracks_of
 from tests.folders_support import FolderStorage, RemoteStorage, UndeclaredFolderStorage, add_root, store_folder, store_provider_folder
 from services import download_requests as dr
@@ -37,8 +38,15 @@ ROUTES = [
 def h(engine, monkeypatch):
     monkeypatch.setattr(ConfigManager, "workspace_dir", REAL_WORKING_FOLDER)
     harness = Harness(engine, monkeypatch)
-    harness.registry = FakeRegistry(metadata=[Catalog()], storage=[FolderStorage(), UndeclaredFolderStorage(), RemoteStorage()])
+    harness.registry = FakeRegistry(
+        metadata=[Catalog()], downloads=[FakeDownloadProvider()],
+        storage=[FolderStorage(), UndeclaredFolderStorage(), RemoteStorage()],
+    )
     return harness
+
+
+def without_download_providers(h: Harness) -> None:
+    h.registry = FakeRegistry(metadata=[Catalog()], storage=[FolderStorage(), UndeclaredFolderStorage(), RemoteStorage()])
 
 
 def set_working_folder(h: Harness, path: str = "/downloads", relative: str = ".musizeer-work", **root_options):
@@ -326,6 +334,66 @@ def test_the_likes_download_names_the_library_folder_when_that_is_the_missing_on
     result, run = _run_likes_job(h, "admin", monkeypatch)
 
     assert run.status == "failed" and run.error_code == "library_folder_not_set" and result["error_code"] == "library_folder_not_set"
+    nothing_happened(h)
+
+
+# ------------------------------------------------------------------
+# No download provider
+# ------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("who", ["user", "admin"])
+@pytest.mark.parametrize("name, url, body", ROUTES, ids=[r[0] for r in ROUTES])
+def test_with_no_download_provider_every_download_route_answers_409_and_nothing_is_queued(h, who, name, url, body):
+    set_working_folder(h)
+    without_download_providers(h)
+
+    reply = h.call(who, "POST", url, json=body, doc=url)
+
+    assert reply.status_code == 409
+    assert reply.json()["detail"]["error_code"] == "no_download_provider"
+    assert "download provider" in reply.json()["detail"]["error_message"]
+    nothing_happened(h)
+
+
+def test_with_no_download_provider_a_request_that_would_wait_is_not_recorded(h):
+    set_working_folder(h)
+    without_download_providers(h)
+    h.policy(all_modes=dp.MODE_APPROVAL)
+
+    reply = h.call("user", "POST", "/download/track", json={"provider": "catalog", "id": "t-1"})
+
+    assert reply.status_code == 409 and reply.json()["detail"]["error_code"] == "no_download_provider"
+    nothing_happened(h)
+
+
+def test_a_missing_folder_is_named_before_a_missing_download_provider(h):
+    without_download_providers(h)
+
+    reply = h.call("admin", "POST", "/download/track", json={"provider": "catalog", "id": "t-1"})
+
+    assert reply.status_code == 409 and reply.json()["detail"]["error_code"] == "working_folder_not_set"
+
+
+def test_with_no_download_provider_the_routine_of_the_transient_failures_waits(h):
+    set_working_folder(h)
+    without_download_providers(h)
+
+    with Session(h.engine) as session:
+        result = downloads.retry_transient_failures(session, h.registry, h.config)
+
+    assert result == {"candidates": 0, "queued": 0, "blocked": "no_download_provider"}
+
+
+def test_with_no_download_provider_the_likes_download_ends_failed_with_the_code(h, monkeypatch):
+    set_working_folder(h)
+    without_download_providers(h)
+    _likes(h.engine, h.id("admin"), 2)
+
+    result, run = _run_likes_job(h, "admin", monkeypatch)
+
+    assert result["error_code"] == "no_download_provider"
+    assert run.status == "failed" and run.error_code == "no_download_provider"
     nothing_happened(h)
 
 

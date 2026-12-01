@@ -29,6 +29,7 @@ from typing import Any, Iterable, Iterator, Mapping
 from sqlmodel import Session
 
 from core import folders as rules
+from core.download_gate import DownloadsBlocked
 from core.settings_resolver import namespace_provider_key
 from db import root_store
 
@@ -46,15 +47,9 @@ ROOT_REFUSED = "root_refused"
 INVALID = "invalid"
 
 
-class FoldersNotReady(Exception):
+class FoldersNotReady(DownloadsBlocked):
     """A folder the product needs is not set: ``error_code`` is ``working_folder_not_set`` or ``library_folder_not_set``,
     ``detail`` why (a refused root's reason, a conversion that could not express the old value)."""
-
-    def __init__(self, error_code: str, message: str, detail: str = "") -> None:
-        super().__init__(message)
-        self.error_code = error_code
-        self.message = message
-        self.detail = detail
 
 
 _MESSAGES = {

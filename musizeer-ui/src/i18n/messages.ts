@@ -1042,6 +1042,8 @@ export const en = {
       "Downloads are blocked: the working folder is not set. An administrator sets it in Administration › Root folders.",
     library_folder_not_set:
       "Nothing can be stored: the library folder is not set. An administrator sets it in Administration › Root folders.",
+    no_download_provider:
+      "Downloads are blocked: no download provider is running. An administrator installs one in Administration › Providers.",
     root_not_found: "That root folder does not exist any more.",
     root_path_invalid: "A root folder needs an absolute path such as /library, without .. or a double slash, and not / itself.",
     root_label_invalid: "That name is not usable: it must be a short text on one line.",
@@ -2642,6 +2644,8 @@ export const it: Translations<typeof en> = {
       "I download sono bloccati: la cartella di lavoro non è impostata. Un amministratore la imposta in Amministrazione › Cartelle radice.",
     library_folder_not_set:
       "Non si può salvare nulla: la cartella della libreria non è impostata. Un amministratore la imposta in Amministrazione › Cartelle radice.",
+    no_download_provider:
+      "I download sono bloccati: nessun provider di download è attivo. Un amministratore ne installa uno in Amministrazione › Provider.",
     root_not_found: "Quella cartella radice non esiste più.",
     root_path_invalid: "Una cartella radice vuole un percorso assoluto come /library, senza .. né doppie barre, e non / stesso.",
     root_label_invalid: "Quel nome non è utilizzabile: deve essere un testo breve su una riga.",

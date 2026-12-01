@@ -18,6 +18,7 @@ from core.download_resolver import DownloadResolver, MatchConfidence, ResolveRes
 from core.audio_integrity import verify_audio
 from core.backoff import retry_delay
 from core import download_states as ds
+from core.download_gate import DownloadsBlocked
 from musizeer_sdk.models import Track
 from core.routines import SYNC_LIBRARY_INDEX
 from core.utc import as_utc
@@ -30,7 +31,7 @@ from db import library_job_store as job_store
 from services import library_jobs
 from services.credentials import account_holders, has_own_account, own_store, shared_store
 from services import downloads as download_service
-from services import favorites, folders, library_scan, playlist_monitor, playlist_sync, provider_order, routines, sync_index
+from services import favorites, library_scan, playlist_monitor, playlist_sync, provider_order, routines, sync_index
 from services.download_requests import liked_elsewhere_spec, request_download
 from services.enrichment import cross_enrich_track
 from services.errors import public_error
@@ -107,10 +108,10 @@ def download_task(
 
     retry_num = self.request.retries
 
-    # A task queued before a folder was cleared checks again before it downloads (ADR-0008): it ends failed and
-    # retriable with the code of the missing folder, and the routine of the transient failures takes it up again.
+    # A task queued before a folder was cleared, or before the last download provider went away, checks again before it
+    # downloads: it ends failed and retriable with the code, and the routine of the transient failures takes it up again.
     with Session(engine) as session:
-        blocking = folders.blocked(session, config, registry)
+        blocking = download_service.blocked(session, config, registry)
     if blocking is not None:
         _update_download_status(
             download_id, status=ds.FAILED, error_message=f"{blocking.error_code}: {blocking.message}", retriable=True,
@@ -927,8 +928,8 @@ def library_download_sync(user_id: str, time_range: str = "all", run_id: str | N
         return {"status": "skipped", "detail": "run not queued"}
     try:
         return _download_missing_likes(user_id, time_range, reporter)
-    except folders.FoldersNotReady as blocking:
-        # Downloads are blocked until a folder is set (ADR-0008): the run ends, with the code of the missing folder.
+    except DownloadsBlocked as blocking:
+        # Downloads are blocked (a folder is not set, no download provider runs): the run ends, with the code.
         logger.warning("Library download sync for %s not started: %s", user_id, blocking.error_code)
         reporter.finish(
             job_store.STATUS_FAILED, error_code=blocking.error_code, error_message=blocking.message,
@@ -955,8 +956,8 @@ def _download_missing_likes(user_id: str, time_range: str, reporter) -> dict:
             reporter.finish(job_store.STATUS_FAILED, error_code=library_jobs.ACCOUNT_REQUIRED)
             return {"status": "error", "detail": "user not found"}
 
-        # Before looking at a single like: nothing can be queued while a folder is not set.
-        folders.require_ready(session, get_config(), registry)
+        # Before looking at a single like: nothing can be queued while downloads cannot work.
+        download_service.require_ready(session, get_config(), registry)
 
         # Un like già collegato a una traccia della libreria non manca.
         query = select(UserSavedTrack).where(
