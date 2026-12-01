@@ -95,6 +95,8 @@ SAMPLES: dict[str, Sample] = {
     "list_delegated_files": Sample(("h", SESSION), [FileRef("/f.flac", True, 1000, 44100, "x")]),
     "delete_file": Sample((FileRef("/f.flac"), SESSION), True),
     "request_rescan": Sample((SESSION,), None),
+    "list_import_roots": Sample((SESSION,), ["/music", "/data/Music Library"]),
+    "locate_in_import_roots": Sample(("Musizeer Probe 1a2b", SESSION), "/music/Musizeer Probe 1a2b"),
     "delegation_event_handle": Sample(({"event": "done", "job_id": 7, "nested": {"a": [1, None]}},), "7"),
     "register_push_endpoint": Sample(("https://host/hook", SESSION), "created"),
     # StorageProvider

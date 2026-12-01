@@ -238,6 +238,14 @@ forms) are not read; the app and the gateway log an error naming what replaced t
 - **The music itself** is wherever your storage provider puts it: `/library` above. A named volume lives in
   `/var/lib/docker/volumes`; replace `downloads` and `library` with bind mounts in the override file for all services that
   mount them if you want folders of your own.
+- **Other tools** (Administration > Root folders). A download provider that hands albums to a library manager (one that
+  imports into folders of its own, such as `/music` for the manager) is mapped to the library with **Verify**: Musizeer puts a
+  folder `Musizeer Probe <random>` into the library and asks the manager where it sees it, then removes its file (the name is fixed so
+  that the manager's logs are explicable; the storage contract removes files, not folders, so an empty folder of that name is
+  left in the library and can be deleted by hand). The manager's folder
+  must be the same disk folder as the library folder. Once mapped, what the manager imports is in Musizeer's library as soon as
+  the delegation completes; a file it imports elsewhere is reported on the row. A music server's row shows the outcome of the
+  full-sync verification (Settings > Library), with the library folder it ran against.
 - **An install made before roots existed** is converted once, when the gateway first answers: the working folder it had
   (or the old default) becomes a root plus `.musizeer-work`, a provider folder typed as a path becomes a root plus a path.
   What cannot be expressed (not mounted, not writable) is left unset and the warning says which setting and why. The old
@@ -428,6 +436,7 @@ it is the version it was built as (a build argument; compose does not forward it
 | `app` or a worker exits at start with "The database is behind" or "cannot run on this database" | The schema is not one this version can use: [The backup `init` takes, and going back](#the-backup-init-takes-and-going-back). |
 | The browser is sent to `localhost` after signing in at a service | `MUSIZEER_PUBLIC_URL` is not set ([The public URL](#the-public-url)). |
 | Downloads answer `working_folder_not_set` or `library_folder_not_set` | A folder is not set, or its root is refused by the gateway (Administration > Root folders says why): [Folders](#folders). |
+| Downloads answer `no_download_provider` | No download provider is installed, or the gateway does not run it (Administration > Providers). |
 | A provider cannot read or write files | The working folder is not mounted at the same path in the application, the workers and the gateway, or its root is refused ([Folders](#folders)). |
 | The existing library is not imported | The *System routines* page: *Import the existing library* says `waiting` until a storage provider is installed, configured and answering. |
 

@@ -15,7 +15,7 @@ from core.user_auth import create_access_token
 from db.engine import get_session
 from db.models import Download, TrackRecord, User
 from routes import deps
-from tests.conftest import FakeRegistry
+from tests.conftest import FakeDownloadProvider, FakeRegistry
 from routes.history import router as history_router
 from services import downloads
 from services.config_manager import ConfigManager
@@ -56,7 +56,7 @@ def _client(engine, monkeypatch, *, auth_enabled=True):
 
     app.dependency_overrides[get_session] = _session
     app.dependency_overrides[deps.get_config] = lambda: config
-    app.dependency_overrides[deps.get_registry] = lambda: FakeRegistry()
+    app.dependency_overrides[deps.get_registry] = lambda: FakeRegistry(downloads=[FakeDownloadProvider()])
     return TestClient(app), queued
 
 
