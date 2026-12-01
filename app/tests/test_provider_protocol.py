@@ -13,8 +13,8 @@ from __future__ import annotations
 import inspect
 import json
 import traceback
-from dataclasses import dataclass, field
-from typing import Any, Iterator
+from dataclasses import dataclass
+from typing import Iterator
 
 import httpx
 import pytest
@@ -22,19 +22,15 @@ import pytest
 from core.interfaces import metadata_capabilities, personal_capabilities
 from musizeer_sdk import manifest as manifests, protocol, wire
 from musizeer_sdk.auth import (
-    AccountIdentity, AccountModel, AuthDefinition, AuthFlow, AuthSession, BearerHeaderRequestAuth, OAuth2Config,
+    AccountModel, AuthDefinition, AuthFlow, AuthSession, BearerHeaderRequestAuth, OAuth2Config,
 )
 from musizeer_sdk.context import ContextSnapshot, StaticProviderContext
-from musizeer_sdk.delegation import DOWNLOADING, DelegationStatus, FileRef
-from musizeer_sdk.errors import (
-    DelegateHoldsRelease, DownloadDeclined, DownloadDelegated, ProviderRateLimited, RemotePlaylistGone,
-)
-from musizeer_sdk.identifiers import Identifier
+from musizeer_sdk.errors import ProviderRateLimited
 from musizeer_sdk.interfaces import (
-    BaseProvider, DownloadProvider, Identity, IdentificationProvider, LyricsProvider, MetadataProvider,
-    StorageProvider, StorageStreamResult, SyncCandidate, SyncProvider, WorkspaceFile,
+    BaseProvider, DownloadProvider, IdentificationProvider, LyricsProvider, MetadataProvider, StorageProvider,
+    StorageStreamResult, SyncProvider,
 )
-from musizeer_sdk.models import Album, Artist, LibraryItem, Lyrics, Playlist, Track
+from musizeer_sdk.models import Lyrics, Track
 from services import errors as host_errors
 from services.provider_context import HostProviderContext
 from services.provider_proxy import (
@@ -45,111 +41,18 @@ from musizeer_sdk.runner import ProviderRunner
 
 from tests import host_boundary
 from tests.conftest import FakeAuthManager, FakeMetadataProvider, FakeRegistry, FakeSyncProvider, make_track
+from tests.contract_samples import (
+    CONTRACT_EXCEPTIONS, ERRORS, ID_ISRC, PLAYLIST, SAMPLES, SESSION, TRACK, http_status_error,
+)
 from tests.loopback import HostContextWithoutDatabase, LoopbackTransport, as_proxy, host_proxy, loopback_proxy
 
 NO_AUTH = AuthDefinition(flow=AuthFlow.NONE, account_model=AccountModel.NONE)
-SESSION = AuthSession(flow=AuthFlow.OAUTH2, headers={"Authorization": "Bearer t"}, params={"k": 1}, extra={"a": [1]})
-TRACK = make_track("Song", "Artist", "Album", isrc="ISRC1", provider="p", provider_id="1")
-ALBUM = Album(title="Album", artist="Artist", year=2001, tracks=[TRACK], external_ids=[Identifier("mbid", "m")])
-ARTIST = Artist(name="Artist", provider="p", provider_id="a")
-PLAYLIST = Playlist(name="List", provider="p", provider_id="l", tracks=[TRACK])
-SYNC_ID_TRACK = make_track("Synced", provider_id="s1")
 
 
 # ------------------------------------------------------------------
 # Conformance: every method of the contract survives the round trip
 # ------------------------------------------------------------------
 
-
-@dataclass
-class Sample:
-    """One call: the arguments the host sends (without the session unless it is
-    part of them), and what the provider answers."""
-
-    args: tuple
-    result: Any = None
-    kwargs: dict = field(default_factory=dict)
-    stream: bool = False  # the provider answers with an iterator
-
-
-WS = WorkspaceFile(workspace="/ws", name="a.flac")
-HELD = DelegateHoldsRelease("p", "h", [TRACK], complete=False, release="R", details=[{"d": 1}], state={"s": 1})
-ID_ISRC = Identifier("isrc", "ISRC1")
-
-SAMPLES: dict[str, Sample] = {
-    # BaseProvider
-    "validate_config": Sample(({"url": "u", "n": 1},), True),
-    "test_connection": Sample((SESSION,), "refused"),
-    "identify_account": Sample((SESSION,), AccountIdentity("id-1", "Alice")),
-    "get_cover_url": Sample(("c1", SESSION), "https://cdn/c1.jpg"),
-    # MetadataProvider
-    "search_tracks": Sample(("q", SESSION, 5), [TRACK]),
-    "search_albums": Sample(("q", SESSION, 5), [ALBUM]),
-    "search_artists": Sample(("q", SESSION, 5), [ARTIST]),
-    "search_playlists": Sample(("q", SESSION, 5), [PLAYLIST]),
-    "get_track": Sample(("1", SESSION), TRACK),
-    "get_preview_url": Sample(("1", SESSION), "https://p/1.mp3"),
-    "find_by_isrc": Sample(("ISRC1", SESSION), TRACK),
-    "find_related_tracks": Sample((TRACK, SESSION, 3), [TRACK]),
-    "find_similar_tracks": Sample((TRACK, SESSION, 3), [TRACK]),
-    "get_album": Sample(("a", SESSION), ALBUM),
-    "get_artist": Sample(("a", SESSION), ARTIST),
-    "get_artist_albums": Sample(("a", SESSION, 100), [ALBUM]),
-    "get_artist_top_tracks": Sample(("a", SESSION, 10), [TRACK]),
-    "get_playlist": Sample(("l", SESSION), PLAYLIST),
-    "get_playlist_snapshot": Sample(("l", SESSION), "snap-1"),
-    "get_new_releases": Sample((SESSION, 5), [ALBUM]),
-    "get_trending_albums": Sample((SESSION, 5), [ALBUM]),
-    "get_trending_tracks": Sample((SESSION, 5), [TRACK]),
-    "get_trending_artists": Sample((SESSION, 5), [ARTIST]),
-    "get_saved_tracks": Sample((SESSION, 50, 100), [TRACK]),
-    "iter_saved_tracks": Sample((SESSION, 2), [[TRACK], [TRACK, TRACK]], stream=True),
-    "get_saved_albums": Sample((SESSION, 50, 0), [ALBUM]),
-    "get_followed_artists": Sample((SESSION, 50, 0), [ARTIST]),
-    "get_saved_playlists": Sample((SESSION, 50, 0), [PLAYLIST]),
-    "unlike_saved_track": Sample(("1", SESSION), None),
-    # LyricsProvider
-    "get_lyrics": Sample((TRACK, SESSION), Lyrics(plain="la", source="x")),
-    # DownloadProvider
-    "supports_identifier": Sample((ID_ISRC,), True),
-    "download_by_id": Sample((ID_ISRC, "/ws", SESSION), "song.ogg"),
-    "download_fuzzy": Sample((TRACK, "/ws", SESSION), "song.ogg"),
-    "dispatch_album": Sample((ALBUM, SESSION), None),
-    "search_delegated": Sample((HELD, SESSION), None),
-    "poll_delegation": Sample(("h", SESSION), DelegationStatus(state=DOWNLOADING, detail="d")),
-    "list_delegated_tracks": Sample(("h", SESSION), [TRACK]),
-    "list_delegated_files": Sample(("h", SESSION), [FileRef("/f.flac", True, 1000, 44100, "x")]),
-    "delete_file": Sample((FileRef("/f.flac"), SESSION), True),
-    "request_rescan": Sample((SESSION,), None),
-    "list_import_roots": Sample((SESSION,), ["/music", "/data/Music Library"]),
-    "locate_in_import_roots": Sample(("Musizeer Probe 1a2b", SESSION), "/music/Musizeer Probe 1a2b"),
-    "delegation_event_handle": Sample(({"event": "done", "job_id": 7, "nested": {"a": [1, None]}},), "7"),
-    "register_push_endpoint": Sample(("https://host/hook", SESSION), "created"),
-    # StorageProvider
-    "store": Sample((WS, "A/b.flac", SESSION), "A/b.flac"),
-    "exists": Sample(("A/b.flac", SESSION), True),
-    "stream": Sample(("A/b.flac", "/ws", SESSION), StorageStreamResult(
-        file=None, url=None, headers={"h": "v"}, chunks=iter([b"ab", b"", b"\x00\xff"]), media_type="audio/flac",
-        filename="b.flac", size=4, offset=0,
-    ), kwargs={"offset": 0}),
-    "delete": Sample(("A/b.flac", SESSION), True),
-    "size": Sample(("A/b.flac", SESSION), 4),
-    "list_files": Sample(("A/", SESSION), ["A/b.flac", "A/c.flac"], stream=True),
-    # SyncProvider
-    "trigger_scan": Sample((SESSION,), None),
-    "find_candidates": Sample((TRACK, SESSION), [SyncCandidate("s1", SYNC_ID_TRACK)]),
-    "get_stream_url": Sample(("s1", SESSION), "http://sync/s1"),
-    "like_track": Sample(("s1", SESSION), None),
-    "unlike_track": Sample(("s1", SESSION), None),
-    "create_playlist": Sample(("Drive", ["s1", "s2"], SESSION), "remote-1"),
-    "update_playlist": Sample(("remote-1", "Drive", ["s2"], SESSION), None),
-    "delete_playlist": Sample(("remote-1", SESSION), None),
-    "list_library": Sample((SESSION,), [LibraryItem(sync_id="s1", path="/a", title="T", artist="A", size=3)]),
-    "fetch_partial": Sample(("s1", "/ws", SESSION, 1000), "partial"),
-    # IdentificationProvider
-    "is_available": Sample((), True),
-    "identify": Sample((WS,), Identity(title="T", artist="A", score=0.9, recording_id="rec")),
-}
 
 ROLE_ABCS = [BaseProvider, MetadataProvider, DownloadProvider, LyricsProvider, StorageProvider, SyncProvider,
              IdentificationProvider]
@@ -362,10 +265,6 @@ def test_a_search_does_not_ask_a_provider_that_does_not_implement_it():
 # ------------------------------------------------------------------
 
 
-def _status(code: int, headers: dict | None = None) -> httpx.HTTPStatusError:
-    request = httpx.Request("GET", "https://api.example/x")
-    return httpx.HTTPStatusError(f"{code}", request=request, response=httpx.Response(code, request=request, headers=headers))
-
 
 class Failing(LyricsProvider):
     name, label, auth = "failing", "Failing", NO_AUTH
@@ -384,26 +283,6 @@ class Failing(LyricsProvider):
         raise self.error
 
 
-# (raw exception, the kind the host always gave it, the status its route answers). The
-# kind comes from the TYPE where there is one (the same cases as before: httpx errors,
-# timeouts), from the TEXT where there is not. A builtin ConnectionError is unreachable by
-# its type now (a reset used to depend on its text mentioning "errno").
-ERRORS = [
-    (_status(502), "upstream_error", 502), (_status(503), "upstream_error", 502), (_status(404), "not_found", 404),
-    (_status(401), "auth_failed", 502), (_status(403), "auth_failed", 502), (_status(429), "rate_limited", 503),
-    (_status(400), "failed", 502),
-    (httpx.ConnectError("[Errno 111] Connection refused"), "unreachable", 503),
-    (httpx.ConnectTimeout("slow"), "timeout", 503), (httpx.ReadTimeout("slow"), "timeout", 503),
-    (httpx.ReadError("reset"), "unreachable", 503), (httpx.RemoteProtocolError("odd"), "failed", 502),
-    (TimeoutError("timed out"), "timeout", 503),
-    (ConnectionRefusedError("[Errno 111] Connection refused"), "unreachable", 503),
-    (ConnectionResetError("reset"), "unreachable", 503),
-    (ValueError("unexpected payload"), "failed", 502), (KeyError("k"), "failed", 502),
-    (RuntimeError("Lidarr URL not configured"), "failed", 502),
-    (RuntimeError("[Errno -3] Temporary failure in name resolution"), "unreachable", 503),
-    (RuntimeError("server returned 503"), "upstream_error", 502), (RuntimeError("took too long: timed out"), "timeout", 503),
-    (FileNotFoundError("no such file"), "failed", 502), (OSError("disk"), "failed", 502),
-]
 
 
 @pytest.mark.parametrize("error, kind, status", ERRORS, ids=lambda v: f"{type(v).__name__}-{str(v)[:24]}" if isinstance(v, Exception) else str(v))
@@ -424,7 +303,7 @@ def test_the_kind_of_a_failure_and_the_status_of_its_route_are_what_they_always_
 def test_the_retry_after_of_a_429_reaches_the_host():
     holder = []
     proxy = loopback_proxy(lambda c: holder.append(Failing(c)) or holder[0], StaticProviderContext())
-    holder[0].error = _status(429, {"Retry-After": "120"})
+    holder[0].error = http_status_error(429, {"Retry-After": "120"})
 
     with pytest.raises(ProviderCallFailed) as failed:
         proxy.get_lyrics(TRACK, SESSION)
@@ -432,10 +311,7 @@ def test_the_retry_after_of_a_429_reaches_the_host():
     assert (failed.value.kind, failed.value.retry_after) == ("rate_limited", 120)
 
 
-@pytest.mark.parametrize("error", [
-    ProviderRateLimited("quota", retry_after=12), PermissionError("reconnect"), NotImplementedError("no"),
-    RemotePlaylistGone("gone"), DownloadDelegated("p", ["d"], handle="h"), DownloadDeclined("p", "code", "why"), HELD,
-], ids=lambda e: type(e).__name__)
+@pytest.mark.parametrize("error", CONTRACT_EXCEPTIONS, ids=lambda e: type(e).__name__)
 def test_the_exceptions_of_the_contract_are_raised_as_themselves_on_the_host(error):
     holder = []
     proxy = loopback_proxy(lambda c: holder.append(Failing(c)) or holder[0], StaticProviderContext())
@@ -453,8 +329,8 @@ def test_a_rate_limit_keeps_its_retry_after_for_the_route():
 
     holder = []
     proxy = loopback_proxy(lambda c: holder.append(Failing(c)) or holder[0], StaticProviderContext())
-    for error, seconds in ((ProviderRateLimited("q", retry_after=346.2), 347), (_status(429, {"retry-after": "9"}), 9),
-                           (_status(429), 30), (ProviderRateLimited("q"), 30)):
+    for error, seconds in ((ProviderRateLimited("q", retry_after=346.2), 347), (http_status_error(429, {"retry-after": "9"}), 9),
+                           (http_status_error(429), 30), (ProviderRateLimited("q"), 30)):
         holder[0].error = error
         with pytest.raises((ProviderRateLimited, ProviderCallFailed)) as raised:
             proxy.get_lyrics(TRACK, SESSION)

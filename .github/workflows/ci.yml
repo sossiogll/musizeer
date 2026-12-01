@@ -114,6 +114,47 @@ jobs:
           fetch-depth: 0 # the sdk-v tags
       - run: python3 scripts/sdk_release.py check
 
+  contract-oldest-sdk:
+    name: contract (oldest SDK of the major)
+    # Within a major the contract only grows (ADR-0007 §3.1): the host's contract tests run against a provider runner of
+    # the oldest SDK release of the major, installed in an interpreter of its own and reached over its socket. Which
+    # release, and what happens while it has no tag yet, is `scripts/sdk_release.py peer`.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the sdk-v tags
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: the oldest release of the major
+        id: peer
+        run: |
+          python3 scripts/sdk_release.py peer | tee "$RUNNER_TEMP/peer.txt"
+          grep -E '^(version|ref|source)=' "$RUNNER_TEMP/peer.txt" >> "$GITHUB_OUTPUT"
+      - name: its runner, in an interpreter of its own
+        env:
+          REF: ${{ steps.peer.outputs.ref }}
+        run: |
+          mkdir "$RUNNER_TEMP/peer-src"
+          git archive "$REF" sdk | tar -x -C "$RUNNER_TEMP/peer-src"
+          python -m venv "$RUNNER_TEMP/peer"
+          "$RUNNER_TEMP/peer/bin/pip" install -q "$RUNNER_TEMP/peer-src/sdk"
+      - run: pip install -q -r requirements-dev.txt -e sdk
+      - run: python -m pytest -p no:cacheprovider -rs --junitxml="$RUNNER_TEMP/peer.xml" tests/test_provider_peer_runner.py
+        working-directory: app
+        env:
+          MUSIZEER_AUTH_SECRET: test-secret
+          MUSIZEER_DATA_DIR: ${{ runner.temp }}/data
+          TEST_PEER_SDK_PYTHON: ${{ runner.temp }}/peer/bin/python
+          TEST_PEER_SDK_VERSION: ${{ steps.peer.outputs.version }}
+      - name: nothing was skipped
+        # The module skips itself without TEST_PEER_SDK_PYTHON: here that would be a green job that checked nothing.
+        run: |
+          grep -q 'skipped="0"' "$RUNNER_TEMP/peer.xml" || { echo "::error::the contract tests against the peer's runner were skipped"; exit 1; }
+
   sdk:
     name: SDK
     runs-on: ubuntu-latest
