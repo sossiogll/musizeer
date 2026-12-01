@@ -161,9 +161,18 @@ labels as for any image). Two scripts publish them, from a machine logged in to 
 that may write packages):
 
 ```sh
-scripts/publish-provider-base.sh                                          # the base image: :5 (the contract) and :<SDK version>
+scripts/publish-provider-base.sh                                          # the base image: :<contract> and :<SDK version>, once
 scripts/publish-provider-image.sh <provider-dir> <catalog-file> [catalog-name]
 ```
+
+**The base image is published once per SDK version** (ADR-0007 §6). The images workflow does it on every merge into
+`master` (job `provider-base`): `scripts/sdk_release.py plan` reads the SDK version of the commit, the script publishes
+`:<SDK version>` and moves `:<contract>` to it, and the commit gets the tag `sdk-v<SDK version>`. A version that is
+already on GHCR is never pushed again: the script says so, prints the digest it has and pushes nothing, so two providers
+built on `6.1.0` a month apart get the same base. A change of `sdk/` or `provider-base/` under a version that has its
+tag is refused (`changed_without_version`), on the pull request already (the `SDK version` check of `ci.yml`): raise the
+version in `sdk/pyproject.toml`, a PATCH for a fix and a MINOR for an addition. Only "not found" counts as absent: any
+other answer of the registry (a refused token, a network error) stops the script.
 
 `publish-provider-image.sh` builds the provider on the **published** base image (pulled first), has it print its labels,
 builds it with them for both platforms, pushes `ghcr.io/<owner>/musizeer-provider-<name>:<version>` (the version of the

@@ -206,8 +206,14 @@ workers, the gateway, the web app) is always updated by hand.
    six marked `irreversible`, `release.json` carries `contract_migrations` and `min_upgrade_from`); `scripts/restore_backup.py`
    is §5's restore. The guard cannot reach back: a release before `0043` does not know the table and stops at Alembic's
    "Can't locate revision", so the way back past the first release with the guard is its backup.
-4. **Releases** (§6): labels and their check, automatic releases with `release.json` (*done*); still to do: SDK
-   tags, and the provider base image published once per SDK version, never pushed again under a published tag.
+4. **Releases** (§6): labels and their check, automatic releases with `release.json` (*done*); the SDK tags and the
+   provider base image published once per SDK version (*done* 2026-12-01, `scripts/sdk_release.py`, job `provider-base` of
+   `images.yml`, [docs/catalog.md](../catalog.md)). Decisions the text above leaves open: the tag `sdk-vX.Y.Z` is made by
+   the images workflow on the merge into master that first carries a version, after its image is published, as the
+   releases are (no second path started by a tag pushed by hand); the sources of the image are `sdk/` and `provider-base/`,
+   and changing them under a tagged version is refused, on the pull request already; `6.0.0`, published before the tags
+   (pushed again on every merge until now, from sources unchanged since the last one), is kept as it is and gets its tag
+   on the next merge. The test against a runner of an older SDK release (step 2) can now use these tags: still to do.
 5. **Updates** (§5.1): the check and its page in Administration, and the automatic updates of providers.
    *Done* (2026-11-27): the check (`check_for_updates`) and the automatic updates of providers, the routine
    `auto_update_providers` (`services/sources.py`, `apply_compatible_updates`; [docs/catalog.md](../catalog.md)). Decisions

@@ -1,8 +1,9 @@
 name: images
 
 # Every merge into master builds the images of Musizeer for linux/amd64 and linux/arm64 and pushes them to
-# GHCR as :latest and :<commit>, with the provider base image (:<contract> and :<SDK version>,
-# scripts/publish-provider-base.sh does the same from a machine).
+# GHCR as :latest and :<commit>. The provider base image (:<contract> and :<SDK version>) is published once per
+# SDK version, which gets the tag sdk-vX.Y.Z (job provider-base; scripts/publish-provider-base.sh does the same
+# from a machine).
 #
 # It is also the release (ADR-0007 §6): the pull requests merged into dev since the last release say what
 # this merge is, by their labels: breaking → MAJOR, feature → MINOR, fix → PATCH; chore alone → no
@@ -175,20 +176,43 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
 
+  # The SDK and the base image of the providers (ADR-0007 §6): one SDK version is published once, as :X.Y.Z and :X,
+  # and tagged sdk-vX.Y.Z on the commit it was built from. A version already published is never pushed again
+  # (scripts/publish-provider-base.sh); sources changed under a tagged version stop the job (scripts/sdk_release.py),
+  # and the pull request check of ci.yml says so before the merge.
   provider-base:
     name: musizeer-provider-base
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # the tag sdk-vX.Y.Z
+      packages: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the sdk-v tags and the trees they point at
+      - name: which SDK this commit carries
+        id: sdk
+        run: python3 scripts/sdk_release.py plan >> "$GITHUB_OUTPUT"
       - uses: docker/setup-qemu-action@v4
       - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: publish the base image of the providers
+      - name: publish the base image of the providers, unless this version is published
         run: GHCR_NAMESPACE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" scripts/publish-provider-base.sh
         shell: bash
+      # After the image: the tag says what was published. A tag that failed is made by the next run.
+      - name: tag the SDK version on the commit it was published from
+        if: steps.sdk.outputs.state == 'new'
+        env:
+          TAG: ${{ steps.sdk.outputs.tag }}
+          VERSION: ${{ steps.sdk.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "musizeer-sdk $VERSION"
+          git push origin "$TAG"
 
   release:
     name: release

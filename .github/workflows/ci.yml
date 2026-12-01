@@ -103,6 +103,17 @@ jobs:
           MUSIZEER_DATA_DIR: ${{ runner.temp }}/data
           TEST_DATABASE_URL: postgresql+psycopg://postgres:test@localhost:5432/postgres
 
+  sdk-version:
+    name: SDK version
+    # The base image of the providers is published once per SDK version (ADR-0007 §6): sources of the image
+    # (sdk/, provider-base/) changed under a version that has its sdk-v tag need a new version.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the sdk-v tags
+      - run: python3 scripts/sdk_release.py check
+
   sdk:
     name: SDK
     runs-on: ubuntu-latest
