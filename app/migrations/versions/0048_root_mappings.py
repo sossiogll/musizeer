@@ -1,7 +1,7 @@
 """root_mappings: what another program calls the library
 
-Revision ID: 0047_root_mappings
-Revises: 0046_working_folder_legacy
+Revision ID: 0048_root_mappings
+Revises: 0047_provider_update_record
 Create Date: 2026-11-27
 
 ADR-0008, steps 5 and 6. One new table, nothing is backfilled and nothing the previous release reads changes, so the
@@ -21,8 +21,8 @@ from typing import Sequence, Union
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0047_root_mappings"
-down_revision: Union[str, None] = "0046_working_folder_legacy"
+revision: str = "0048_root_mappings"
+down_revision: Union[str, None] = "0047_provider_update_record"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

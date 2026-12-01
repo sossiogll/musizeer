@@ -532,7 +532,7 @@ The record is unchanged; this is how the minor after the breaking release settle
 - **Files.** `core/mappings.py` (the pure rules: a folder of another program, the lexical translation on path boundaries, the
   probe's answer, the suffix candidates), `db/mapping_store.py`, `services/mappings.py` (verification, the page, the
   registration of delegated files, the full-sync result), `routes/mappings.py` (`GET /mappings`, `POST /mappings/{provider}/verify`,
-  `PUT /mappings/{provider}`, `DELETE /mappings/{provider}/{mapping_id}`), migration `0047` (expand).
+  `PUT /mappings/{provider}`, `DELETE /mappings/{provider}/{mapping_id}`), migration `0048` (expand).
 - **The SDK 6.1 queries are two**, `supports_import_roots` and `supports_locate_in_import_roots`, one per method: a delegate may
   list where it imports without being able to locate a folder (it is then verified by suffix). A provider built on 6.0 does not
   declare them; the host's proxy answers the SDK default without asking it.
