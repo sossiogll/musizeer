@@ -432,7 +432,16 @@ export interface ProgressEvent {
 }
 
 /** Any event of the progress stream. */
-export type StreamEvent = ProgressEvent | LibraryJobEvent | DownloadRequestEvent;
+/**
+ * To the admins: a provider was updated by the automatic update (a compatible digest asking for exactly what was
+ * approved). Digests in their short form.
+ */
+export interface ProviderUpdateEvent {
+  type: "provider_update";
+  provider: { name: string; label: string; from: string; to: string };
+}
+
+export type StreamEvent = ProgressEvent | LibraryJobEvent | DownloadRequestEvent | ProviderUpdateEvent;
 
 // ------------------------------------------------------------------
 // Provider
@@ -539,7 +548,7 @@ export interface ProviderInfo {
   setup_command?: string;
   setup_instructions?: string;
   config: Record<string, unknown>;
-  // Fase 5c, Task 4 (fix): altre categorie in cui QUESTO STESSO oggetto
+  // Altre categorie in cui QUESTO STESSO oggetto
   // provider (identità lato backend, mai il `name`) è registrato — vuoto per
   // un provider a ruolo singolo. Il `name` da solo NON basta a dedurre
   // l'identità: due CLASSI DISTINTE nel registry possono condividere un nome
@@ -557,10 +566,9 @@ export interface ProvidersResponse {
   lyrics: ProviderInfo[];
   storage: ProviderInfo[];
   sync: ProviderInfo[];
-  // Fase 5a fix 2: GET /providers ora copre ogni categoria che il registry
-  // conosce (derivata da core/settings_resolver.py::PROVIDER_CATEGORY_GETTERS),
-  // "identification" compresa — prima assente da questa risposta pur avendo
-  // impostazioni proprie nello schema unificato.
+  // GET /providers copre ogni categoria che il registry conosce (derivata da
+  // core/settings_resolver.py::PROVIDER_CATEGORY_GETTERS), "identification"
+  // compresa, che ha impostazioni proprie nello schema unificato.
   identification: ProviderInfo[];
 }
 
@@ -686,8 +694,12 @@ export interface InstalledProvider {
   /** The gateway uses the source's token to pull this image. */
   sends_source_token: boolean;
   approved_at: string;
-  /** The admin who approved it; null when approved from the host's shell. */
+  /** The admin who approved it; null when approved from the host's shell or by the automatic update. */
   approved_by: string | null;
+  /** The current digest was applied by the automatic update, not approved by an admin. */
+  approved_automatically: boolean;
+  /** The digest the last update replaced; null when never updated. */
+  previous_digest: string | null;
   installed_at: string;
   /** What its source's catalog offers over it; null when nothing newer. */
   update?: ProviderUpdateOffer | null;
