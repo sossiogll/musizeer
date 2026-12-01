@@ -196,8 +196,8 @@ workers, the gateway, the web app) is always updated by hand.
    that release and does not import this checkout's SDK, and the job fails if the module was skipped. Decisions the text
    above leaves open: the oldest release is the first patch tagged of `BASELINE` (`musizeer_sdk.version`, the minor a
    peer that says nothing is taken for: declared, so moving support forward is one edit), not the smallest tag that
-   exists (`scripts/sdk_release.py peer`); while the baseline has no tag and this tree is the baseline (today: `6.0.0`,
-   tagged at the next merge into master; later, the first release of every major) the runner is built from this
+   exists (`scripts/sdk_release.py peer`); while the baseline has no tag and this tree is the baseline (the first release
+   of a major, until its merge into master) the runner is built from this
    tree, apart, and the job says so with a warning, never as a tagged release; a tree past an untagged baseline is
    refused (`baseline_untagged`), since the oldest runner of the major cannot be built. The other half of §3.1's
    test, a current runner against the host's oldest supported peer, is not in this job.
@@ -226,6 +226,11 @@ workers, the gateway, the web app) is always updated by hand.
    and changing them under a tagged version is refused, on the pull request already; `6.0.0`, published before the tags
    (pushed again on every merge until now, from sources unchanged since the last one), is kept as it is and gets its tag
    on the next merge. The test against a runner of an older SDK release uses these tags (step 2, 2026-12-01).
+   *Change (2026-12-01):* `dev` reached SDK 6.1.0 (ADR-0008 §7) before `6.0.0` got its tag, so the next merge into master
+   tags `sdk-v6.1.0` and `6.0.0` would never get one, while step 2's test needs it (`BASELINE` is 6.0). Decided by the
+   maintainer: `sdk-v6.0.0` was created by hand on `c8c9fc1`, the commit of master that last published 6.0.0, whose
+   `sdk/` and `provider-base/` equal those of `dev` before 6.1. A one-off exception to "no tag pushed by hand": it
+   publishes nothing and starts no workflow (the images workflow runs on pushes to master only).
 5. **Updates** (§5.1): the check and its page in Administration, and the automatic updates of providers.
    *Done* (2026-11-27): the check (`check_for_updates`) and the automatic updates of providers, the routine
    `auto_update_providers` (`services/sources.py`, `apply_compatible_updates`; [docs/catalog.md](../catalog.md)). Decisions
