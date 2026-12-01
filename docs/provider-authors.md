@@ -183,7 +183,9 @@ ENTRYPOINT ["python", "-m", "musizeer_sdk.runner", "--provider", "my_provider:My
 ```
 
 The base image is Python and the SDK; its tag is the provider API version (the
-contract, the SDK's major version). The runner builds your provider and speaks
+contract, the SDK's major version), which follows the newest SDK of that contract.
+Each SDK version is also a tag of its own (`:6.1.0`), published once and never
+changed: name it to build on exactly that SDK. The runner builds your provider and speaks
 the call protocol with the host; `--print-labels` prints the
 `org.musizeer.provider.*` labels the image must carry (name, roles, contract
 version, permissions), which the publishing script puts on it. Set
