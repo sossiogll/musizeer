@@ -45,7 +45,7 @@ from services.config_manager import ConfigManager
 from services.stored_tracks import public_track_dict, public_track_dicts
 from services.track_state import annotate_tracks
 
-from tests.conftest import FakeAuthManager, FakeRegistry, FakeSyncProvider, make_track
+from tests.conftest import FakeAuthManager, FakeDownloadProvider, FakeRegistry, FakeSyncProvider, make_track
 
 SYNC = "fakesync"
 SYNC_TYPE = sync_id_type(SYNC)
@@ -613,7 +613,7 @@ def test_the_download_worker_does_not_fetch_a_second_copy_of_what_the_sync_provi
     monkeypatch.setattr(tasks, "engine", engine)
     monkeypatch.setattr(progress, "engine", engine)
     monkeypatch.setattr(tasks, "get_config", lambda: config)
-    monkeypatch.setattr(tasks, "get_registry", lambda: FakeRegistry(syncs=[sync]))
+    monkeypatch.setattr(tasks, "get_registry", lambda: FakeRegistry(syncs=[sync], downloads=[FakeDownloadProvider()]))
     monkeypatch.setattr(tasks, "auth_manager_for", lambda store: FakeAuthManager())
     monkeypatch.setattr(tasks, "publish_download_progress", lambda *a, **k: None)
     monkeypatch.setattr(tasks, "resolve_storage_provider", lambda registry, name: (None, "disk"))

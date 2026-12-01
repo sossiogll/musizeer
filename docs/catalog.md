@@ -78,6 +78,17 @@ sees the difference with what they approved (hosts and wildcards, setting-named 
 added or removed; `grants_more` says whether it asks for more) and approving records the new
 digest and permissions.
 
+*Automatic update* (ADR-0007 §5.1). The routine `auto_update_providers` (Administration › Routines, on by
+default, every 6 hours) reads the catalog of every enabled source and applies by itself an update that is
+**compatible** (a provider contract this Musizeer runs) and asks for **exactly** what was approved: the same
+permissions and roles. Any difference, a smaller one included, waits for the admin as above. It goes through
+the same write as an approved update: the gateway is told the new set and pulls the pinned digest. The row
+records it as `approved_automatically` (with `approved_by` empty), with the digest it replaced
+(`previous_digest`) and the time (`approved_at`); the admins get a notice, and Providers says "Updated
+automatically". The write is conditional on the row the routine judged: an update the admin approved
+meanwhile is never overwritten. A catalog that cannot be read makes the run an error with its code; the
+others are still updated. Turning the routine off makes every update wait for the admin.
+
 *The gateway checks again.* It pulls the image, reads its labels before any layer, and refuses it if
 they differ from the roles and permissions it was sent. An image cannot gain a permission nobody
 approved, and one that asks for less than was approved is refused too (the approval must match what
@@ -150,9 +161,24 @@ labels as for any image). Two scripts publish them, from a machine logged in to 
 that may write packages):
 
 ```sh
-scripts/publish-provider-base.sh                                          # the base image: :5 (the contract) and :<SDK version>
+scripts/publish-provider-base.sh                                          # the base image: :<contract> and :<SDK version>, once
 scripts/publish-provider-image.sh <provider-dir> <catalog-file> [catalog-name]
 ```
+
+**The base image is published once per SDK version** (ADR-0007 §6). The images workflow does it on every merge into
+`master` (job `provider-base`): `scripts/sdk_release.py plan` reads the SDK version of the commit, the script publishes
+`:<SDK version>` and moves `:<contract>` to it, and the commit gets the tag `sdk-v<SDK version>`. A version that is
+already on GHCR is never pushed again: the script says so, prints the digest it has and pushes nothing, so two providers
+built on `6.1.0` a month apart get the same base. A change of `sdk/` or `provider-base/` under a version that has its
+tag is refused (`changed_without_version`), on the pull request already (the `SDK version` check of `ci.yml`): raise the
+version in `sdk/pyproject.toml`, a PATCH for a fix and a MINOR for an addition. Only "not found" counts as absent: any
+other answer of the registry (a refused token, a network error) stops the script.
+
+The tags also give CI an older SDK to test against: the job `contract (oldest SDK of the major)` of `ci.yml` installs
+the oldest release of the major (`scripts/sdk_release.py peer`: the first patch tagged of the SDK's `BASELINE`) in an
+interpreter of its own and runs the host's contract tests against its runner, over the socket transport
+(`app/tests/test_provider_peer_runner.py`). Until the baseline has its tag the runner is the checkout's own SDK and the
+job says so with a warning.
 
 `publish-provider-image.sh` builds the provider on the **published** base image (pulled first), has it print its labels,
 builds it with them for both platforms, pushes `ghcr.io/<owner>/musizeer-provider-<name>:<version>` (the version of the

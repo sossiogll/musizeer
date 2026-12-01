@@ -47,7 +47,7 @@ from services.config_manager import ConfigManager
 from workers import maintenance, tasks
 
 from tests.database import new_engine, release_engine
-from tests.conftest import FakeAuthManager, FakeRegistry, FakeSyncProvider
+from tests.conftest import FakeAuthManager, FakeDownloadProvider, FakeRegistry, FakeSyncProvider
 
 SYNC = "fakesync"
 TRACKS = ("Taxi sulla Luna", "EVERYDAY", "Mil pasos")
@@ -72,7 +72,7 @@ class DownloadLifecycle(RuleBasedStateMachine):
         self.config = ConfigManager(engine=self.engine)
         self.config.update({"max_retries": 0, "transient_retry_after_hours": 1,
                             "transient_retry_max_rounds": 3, "transient_retry_batch_size": 10})
-        self.registry = FakeRegistry(syncs=[FakeSyncProvider(SYNC)])
+        self.registry = FakeRegistry(syncs=[FakeSyncProvider(SYNC)], downloads=[FakeDownloadProvider()])
         self.queue: list[dict] = []
         self.events: list[dict] = []
         self.forced: set[str] = set()

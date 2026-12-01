@@ -15,7 +15,7 @@ from db.models import Download
 from db.track_store import find_or_create_track
 from services import downloads
 from tests.database import new_engine
-from tests.conftest import FakeRegistry
+from tests.conftest import FakeDownloadProvider, FakeRegistry
 
 
 @pytest.fixture
@@ -46,7 +46,7 @@ def test_only_missing_skips_the_tracks_in_the_library(session):
     tracks = [_track(1), _track(2), _track(3)]
     _downloaded(session, tracks[1])
 
-    batch = downloads.enqueue_tracks(tracks, session, FakeRegistry(), only_missing=True)
+    batch = downloads.enqueue_tracks(tracks, session, FakeRegistry(downloads=[FakeDownloadProvider()]), only_missing=True)
     ids = batch.download_ids
 
     assert batch.skipped == 1
@@ -62,7 +62,7 @@ def test_a_failed_track_is_missing_and_queued_again(session):
     session.add(Download(track_id=record.internal_id, status="failed"))
     session.commit()
 
-    batch = downloads.enqueue_tracks(tracks, session, FakeRegistry(), only_missing=True)
+    batch = downloads.enqueue_tracks(tracks, session, FakeRegistry(downloads=[FakeDownloadProvider()]), only_missing=True)
 
     assert (len(batch.download_ids), batch.skipped) == (1, 0)
 
@@ -73,7 +73,7 @@ def test_without_the_flag_the_tracks_in_the_library_are_still_never_downloaded_a
     tracks = [_track(1), _track(2)]
     _downloaded(session, tracks[0])
 
-    batch = downloads.enqueue_tracks(tracks, session, FakeRegistry())
+    batch = downloads.enqueue_tracks(tracks, session, FakeRegistry(downloads=[FakeDownloadProvider()]))
 
     assert (len(batch.download_ids), batch.skipped) == (1, 1)
     assert len(session.exec(select(Download)).all()) == 2
