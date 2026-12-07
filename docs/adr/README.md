@@ -17,6 +17,7 @@ the [architecture overview](../architecture.md).
 | [0008](0008-library-roots-and-staging.md) | Root folders and folder settings: where the work happens and where the music lives | Accepted (2026-10-25); implemented in 2.0.0 (gateway, host, SDK, the root folders page and the local provider) except the delegate mapping (steps 5 and 6) |
 | [0009](0009-configuration-surface-and-environment-names.md) | The configuration surface: deployment versus application, and the `MUSIZEER_` environment names | Accepted (2026-10-25), implemented in 2.0.0 |
 | [0010](0010-rename-to-musizeer.md) | Rename the product from Musizerr to Musizeer, in one breaking release | Accepted (2026-10-25), implemented in 2.0.0 (2026-11-04) |
+| [0011](0011-export-between-storages-and-to-export-destinations.md) | Exporting tracks and albums between storages and to export destinations | Proposed, awaiting decision |
 
 Dependencies worth knowing: 0008, 0009 and 0010 are one piece of work shipped as **one breaking release**, 2.0.0, with no
 compatibility window (SDK 6): 0010 is the release (the rename, the inventory, the order of work, the procedure for the
