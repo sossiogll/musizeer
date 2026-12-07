@@ -300,9 +300,9 @@ AREA_ORDER: tuple[str, ...] = (AREA_ACCOUNT, AREA_PROVIDERS, AREA_LIBRARY, AREA_
 
 AREA_LABELS: dict[str, str] = {
     AREA_ACCOUNT: "Account",
-    AREA_PROVIDERS: "Provider",
-    AREA_LIBRARY: "Libreria",
-    AREA_SYSTEM: "Sistema",
+    AREA_PROVIDERS: "Providers",
+    AREA_LIBRARY: "Library",
+    AREA_SYSTEM: "System",
 }
 
 
@@ -372,89 +372,79 @@ GROUPS: tuple[GroupMeta, ...] = (
     # ----- account -----
     GroupMeta(
         GROUP_ACCOUNT, "Account",
-        "Preferenze personali di chi ha effettuato l'accesso: lingua, tema, "
-        "comportamento della libreria per il proprio account.",
+        "Personal preferences of the signed-in account: language, theme, library behaviour.",
         AREA_ACCOUNT,
     ),
     # ----- providers -----
     GroupMeta(
-        GROUP_PROVIDER_SELECTION, "Selezione provider",
-        "Quale provider è attivo per ciascun ruolo (storage, sincronizzazione, "
-        "ordine di tentativo dei download).",
+        GROUP_PROVIDER_SELECTION, "Provider selection",
+        "Which provider is active for each role (storage, sync, download order).",
         AREA_PROVIDERS,
     ),
     # ----- library -----
     GroupMeta(
-        GROUP_FILES, "File",
-        "Dove e come vengono salvati i file scaricati: cartella, copertine, "
-        "formato del nome file.",
+        GROUP_FILES, "Files",
+        "Where and how downloaded files are saved: folder, covers, file name format.",
         AREA_LIBRARY,
     ),
     GroupMeta(
         GROUP_DOWNLOADS, "Download",
-        "Concorrenza, timeout e retry del worker che esegue i download.",
+        "Concurrency, timeouts and retries of the download worker.",
         AREA_LIBRARY,
     ),
     GroupMeta(
-        GROUP_DOWNLOAD_REQUESTS, "Richieste di download",
-        "Quali download chiesti dagli utenti partono subito e quali aspettano l'approvazione di un "
-        "amministratore, per tipo di richiesta, e quante tracce può far scaricare ogni utente in una "
-        "finestra di giorni. Gli amministratori non sono mai soggetti a queste regole; l'amministratore "
-        "può cambiarle per un singolo utente.",
+        GROUP_DOWNLOAD_REQUESTS, "Download requests",
+        "What happens when a user asks for a download, for each kind of request: it starts at once (Automatic), "
+        "it always waits for an administrator (Needs approval), or it starts at once up to a number of tracks "
+        "and waits beyond it (Automatic up to a limit). On top of that, a user may have only so many tracks "
+        "approved in a period. Administrators are never held to these rules; a single user can have rules of "
+        "their own, from Administration › Users.",
         AREA_LIBRARY,
     ),
     GroupMeta(
-        GROUP_INTEGRITY, "Integrità",
-        "Verifica che ogni file scaricato sia valido e completo.",
+        GROUP_INTEGRITY, "Integrity",
+        "Checks that every downloaded file is valid and complete.",
         AREA_LIBRARY,
     ),
     GroupMeta(
-        GROUP_IDENTIFICATION, "Identificazione audio e deduplicazione",
-        "Riconoscimento dell'audio via fingerprint ed eliminazione delle copie "
-        "duplicate in libreria. Oggi le due cose sono indipendenti: la "
-        "deduplicazione risolve i conflitti segnalati da un sistema di "
-        "download esterno confrontando la qualità dichiarata dei file, senza "
-        "riconoscere l'audio. La deduplicazione guidata dall'identità (stesso "
-        "recording riconosciuto via fingerprint) è progettata ma non ancora "
-        "implementata: abilitare l'identificazione qui sotto non cambia, oggi, "
-        "come i duplicati vengono risolti.",
+        GROUP_IDENTIFICATION, "Audio identification and deduplication",
+        "Audio recognition by fingerprint, and removal of duplicate copies in the library. Today the two are "
+        "independent: deduplication settles the conflicts reported by an external download system by comparing "
+        "the declared quality of the files, without recognising the audio. Enabling identification here does "
+        "not change, today, how duplicates are resolved.",
         AREA_LIBRARY,
     ),
     GroupMeta(
-        GROUP_LIBRARY_SYNC, "Sincronizzazione libreria",
-        "Ogni quanto musizeer importa le tracce salvate/piaciute dai metadata "
-        "provider, e come verifica separatamente che la libreria sia "
-        "allineata al sync provider: due percorsi indipendenti che condividono "
-        "questo gruppo.",
+        GROUP_LIBRARY_SYNC, "Library sync",
+        "How often saved tracks are imported from the metadata providers, and how the library is checked "
+        "against the sync provider: two independent paths sharing this group.",
         AREA_LIBRARY,
     ),
     GroupMeta(
         GROUP_PLAYLISTS, "Playlist",
-        "Le playlist che gli utenti tengono in Musizeer (proprie o seguite da un provider di metadati).",
+        "The playlists users keep in Musizeer: their own, or followed from a metadata provider.",
         AREA_LIBRARY,
     ),
     # ----- system -----
     GroupMeta(
-        GROUP_AUTH, "Autenticazione",
-        "Login, registrazione e accesso anonimo al deployment.",
+        GROUP_AUTH, "Authentication",
+        "Sign-in, registration and anonymous access to this instance.",
         AREA_SYSTEM,
     ),
     GroupMeta(
-        GROUP_SEARCH, "Ricerca",
-        "Limiti e budget di tempo delle ricerche fra i provider di metadati.",
+        GROUP_SEARCH, "Search",
+        "Limits and time budget of searches across the metadata providers.",
         AREA_SYSTEM,
     ),
     GroupMeta(
-        GROUP_RECONCILIATION, "Riconciliazione delegati",
-        "Come musizeer apprende l'esito di un download delegato a un sistema "
-        "esterno (webhook, poll, auto-like).",
+        GROUP_RECONCILIATION, "Delegated downloads",
+        "How the outcome of a download handed to an external system is learnt (webhook, poll, like reconciliation).",
         AREA_SYSTEM,
     ),
     GroupMeta(
         GROUP_ROUTINES, "System routines",
-        "Ogni quanto girano i job periodici di musizeer, e se sono abilitati. "
-        "Gestiti dalla pagina dedicata (stato ultima esecuzione, avvio manuale), "
-        "non da questa lista generica di impostazioni.",
+        "How often the periodic jobs run and whether they are enabled. "
+        "Managed from their own page, not from this list.",
         AREA_SYSTEM,
     ),
 )
@@ -507,15 +497,34 @@ def _routine_settings() -> tuple[SettingDef, ...]:
     return tuple(entries)
 
 
-_KIND_LABELS = {
-    download_policy.KIND_TRACK: ("una traccia", "singola traccia"),
-    download_policy.KIND_ALBUM: ("un album", "album"),
-    download_policy.KIND_PLAYLIST: ("una playlist", "playlist"),
-    download_policy.KIND_ARTIST: ("tutto di un artista", "discografia di un artista"),
+# Per kind: the mode label, the threshold label and the mode description.
+_KIND_TEXTS = {
+    download_policy.KIND_TRACK: (
+        "Track requests", "Largest track request that starts at once (tracks)",
+        "What happens when a user asks for a single track.",
+    ),
+    download_policy.KIND_ALBUM: (
+        "Album requests", "Largest album request that starts at once (tracks)",
+        "What happens when a user asks for an album.",
+    ),
+    download_policy.KIND_PLAYLIST: (
+        "Playlist requests", "Largest playlist request that starts at once (tracks)",
+        "What happens when a user asks for a playlist.",
+    ),
+    download_policy.KIND_ARTIST: (
+        "Whole-artist requests", "Largest whole-artist request that starts at once (tracks)",
+        "What happens when a user asks for everything by an artist.",
+    ),
     download_policy.KIND_LIKED_ELSEWHERE: (
-        "i brani piaciuti altrove", "download dei brani piaciuti su altri provider",
+        "Likes download requests", "Largest likes download that starts at once (tracks)",
+        "What happens when a user downloads the tracks they liked on other services that are not in the library.",
     ),
 }
+
+_THRESHOLD_DESCRIPTION = (
+    "Only for Automatic up to a limit: the most tracks to download that start at once. "
+    "Tracks already in the library or on their way do not count."
+)
 
 
 def _download_request_settings() -> tuple[SettingDef, ...]:
@@ -527,36 +536,30 @@ def _download_request_settings() -> tuple[SettingDef, ...]:
     non passa dalle impostazioni, vedi ``services/download_requests.py``."""
     entries: list[SettingDef] = []
     for kind in download_policy.KINDS:
-        title, noun = _KIND_LABELS[kind]
+        mode_label, threshold_label, mode_description = _KIND_TEXTS[kind]
         rule = download_policy.DEFAULT_RULES[kind]
         entries.append(_entry(
             download_policy.mode_key(kind), "enum", rule.mode, GROUP_DOWNLOAD_REQUESTS,
-            f"Richiesta di {title}: modalità",
-            f"Cosa succede quando un utente chiede {noun}: parte subito (auto), aspetta sempre un "
-            f"amministratore (approval) oppure parte subito solo fino a una soglia di tracce da scaricare "
-            f"(auto_up_to).",
+            mode_label, mode_description,
             options=download_policy.MODES,
         ))
         entries.append(_entry(
             download_policy.threshold_key(kind), "int", rule.threshold, GROUP_DOWNLOAD_REQUESTS,
-            f"Richiesta di {title}: soglia (tracce)",
-            f"Con la modalità auto_up_to: il massimo di tracce da scaricare per cui la richiesta "
-            f"({noun}) parte subito. Le tracce già in libreria o già in arrivo non contano.",
+            threshold_label, _THRESHOLD_DESCRIPTION,
             minimum=1, maximum=100000, step=1,
             visible_when=((download_policy.mode_key(kind), download_policy.MODE_AUTO_UP_TO),),
         ))
     entries.append(_entry(
         download_policy.QUOTA_TRACKS_KEY, "int", download_policy.DEFAULT_QUOTA_TRACKS, GROUP_DOWNLOAD_REQUESTS,
-        "Quota per utente (tracce)",
-        "Quante tracce possono mettere in coda, in una finestra di giorni, le richieste approvate di un "
-        "utente. Una richiesta che supererebbe la quota aspetta un amministratore, qualunque sia la sua "
-        "modalità. 0 = nessuna quota.",
+        "Quota per user (tracks)",
+        "How many tracks the approved requests of one user may queue in the period. A request that would go "
+        "over it waits for an administrator, whatever its rule. 0 means no quota.",
         minimum=0, maximum=1000000, step=10,
     ))
     entries.append(_entry(
         download_policy.QUOTA_DAYS_KEY, "int", download_policy.DEFAULT_QUOTA_DAYS, GROUP_DOWNLOAD_REQUESTS,
-        "Finestra della quota (giorni)",
-        "Quanti giorni indietro conta la quota: una finestra mobile, non un azzeramento a data fissa.",
+        "Quota period (days)",
+        "How many days back the quota counts: a sliding period, not a reset on a fixed date.",
         minimum=1, maximum=365, step=1,
     ))
     return tuple(entries)
@@ -578,10 +581,10 @@ CATALOG: tuple[SettingDef, ...] = (
     # dichiarato qui serve solo come valore di fallback ragionevole per chi
     # non ha mai scelto nulla, mai come riga system.
     _entry("language", "enum", "en", GROUP_ACCOUNT,
-           "Lingua", "Lingua dell'interfaccia. Se non impostata, si usa quella del browser.",
+           "Language", "Interface language. If not set, the browser's language is used.",
            scope="user", options=("en", "it")),
     _entry("theme", "enum", "system", GROUP_ACCOUNT,
-           "Tema", "Aspetto dell'interfaccia: chiaro, scuro o quello del sistema operativo.",
+           "Theme", "Look of the interface: light, dark or the operating system's.",
            scope="user", options=("light", "dark", "system")),
     # Sfondo animato dell'interfaccia: solo una preferenza di aspetto, scelta
     # da ciascuno (scope 'user', come tema e lingua). Spento di default: è
@@ -591,9 +594,10 @@ CATALOG: tuple[SettingDef, ...] = (
     # a cui attribuirlo) resta spento. Le opzioni sono nomi di effetti grafici
     # dell'interfaccia, non di provider.
     _entry("background", "enum", "off", GROUP_ACCOUNT,
-           "Sfondo animato",
-           "Sfondo animato dietro l'interfaccia, solo su desktop: spento, aurora, onde, spettro o tipografia. "
-           "Si ferma con la scheda in background e rispetta la preferenza di movimento ridotto del sistema.",
+           "Animated background",
+           "An animated background behind the interface, on desktop only (a wide screen with a mouse or trackpad). "
+           "It never runs on phones or tablets, pauses while the tab is hidden and stays still if your system asks "
+           "for reduced motion. Off until you choose one.",
            scope="user", options=("off", "aurora", "waves", "spectrum", "typography")),
     # Scope system_with_user_override: è sia una preferenza personale sia un
     # default globale — un admin che lo edita sta configurando il default per
@@ -601,7 +605,7 @@ CATALOG: tuple[SettingDef, ...] = (
     # la incontra; dove e come un admin edita il default è una scelta della
     # UI, non di questa tassonomia.
     _entry("metadata_provider_priority", "list", [], GROUP_ACCOUNT,
-           "Priorità metadata provider", "Ordine di priorità dei provider di metadati.",
+           "Metadata provider priority", "Priority order of the metadata providers.",
            scope="system_with_user_override", provider_category="metadata"),
     # La rimozione di un preferito si ricorda sempre (RemovedFavorite): questa
     # voce decide solo se il like viene tolto ANCHE dal provider d'origine
@@ -612,10 +616,10 @@ CATALOG: tuple[SettingDef, ...] = (
     # senza che l'abbiano scelto. In modalità aperta non c'è un utente a cui
     # attribuirla: resta spenta.
     _entry("unlike_on_origin_providers", "bool", False, GROUP_ACCOUNT,
-           "Togli il like anche dal provider d'origine",
-           "Quando togli un preferito, toglie il like anche sul tuo account dei provider da cui era stato "
-           "importato, solo dove l'API lo permette. Agisce soltanto sui tuoi account collegati, mai su "
-           "quelli condivisi.",
+           "Also remove the like where it came from",
+           "When you remove a favorite, the like is also removed from the providers it was imported from, where "
+           "their API allows it. It only acts on the accounts you connected yourself, never on shared ones. "
+           "Off until you turn it on.",
            scope="user", provider_capability=CAPABILITY_UNLIKE_SAVED_TRACK),
 
     # ======================= area: providers =======================
@@ -624,10 +628,10 @@ CATALOG: tuple[SettingDef, ...] = (
     # gestiscono come "nessuno storage"); la migrazione 0040 ha scritto il
     # valore alle installazioni che si affidavano al vecchio default.
     _entry("storage_provider", "provider_ref", None, GROUP_PROVIDER_SELECTION,
-           "Storage provider", "Provider di storage attivo.", provider_category="storage",
+           "Storage provider", "The active storage provider.", provider_category="storage",
            required=False),
     _entry("sync_provider", "provider_ref", None, GROUP_PROVIDER_SELECTION,
-           "Sync provider", "Provider di sincronizzazione attivo (opzionale).", provider_category="sync",
+           "Sync provider", "The active sync provider (optional).", provider_category="sync",
            required=False),
     # `provider_category` qui non serve a validate_value/coerce_value (un
     # "list" non è convalidato contro l'elenco provider come un
@@ -639,7 +643,7 @@ CATALOG: tuple[SettingDef, ...] = (
     # il valore salvato è una preferenza, chi legge usa l'ordine effettivo di
     # `services/provider_order.py`.
     _entry("download_provider_order", "list", [], GROUP_PROVIDER_SELECTION,
-           "Ordine download provider", "Ordine di tentativo dei provider di download.",
+           "Download provider order", "The order in which the download providers are tried.",
            provider_category="download"),
 
     # ======================= area: library =======================
@@ -649,94 +653,94 @@ CATALOG: tuple[SettingDef, ...] = (
     # folder plus a path, with NO default: until the administrator sets it downloads are blocked
     # (``working_folder_not_set``). The host pushes it to the gateway; there is no copy in the environment.
     _entry("workspace_dir", "folder", None, GROUP_FILES,
-           "Cartella di lavoro",
-           "Dove l'host crea le cartelle temporanee in cui i provider scrivono e leggono i file e tiene i file in attesa di upload. È una cartella radice più un percorso al suo interno, senza valore predefinito: finché non è impostata i download sono bloccati. Va tenuta fuori dalla cartella che legge il music server.",
+           "Working folder",
+           "Where Musizeer downloads and works: the temporary folders the providers write and read files in, and the files waiting to be stored. A root folder plus a path inside it, with no default: until it is set, downloads are blocked. Keep it out of the folder your music server reads.",
            required=False, suggested_path=".musizeer-work", host_side=True),
     _entry("held_upload_max_age_hours", "int", 72, GROUP_FILES,
-           "Conservazione file in attesa di upload (h)",
-           "Un file scaricato il cui salvataggio sullo storage è fallito resta nella cartella di lavoro e si ritenta solo l'upload; oltre queste ore viene eliminato (il download si rifarà da capo).",
+           "Retention of files waiting for upload (h)",
+           "A downloaded file whose save to the storage failed stays in the working folder and only the upload is retried; after this many hours it is deleted (the download will start over).",
            minimum=1, maximum=720, step=1),
     _entry("save_cover", "bool", True, GROUP_FILES,
-           "Salva copertine", "Scarica e salva la cover art insieme alla traccia."),
+           "Save covers", "Download and save the cover art along with the track."),
     _entry("track_format", "string",
            "{artist}/{album}/{track_number:02d}. {title}", GROUP_FILES,
-           "Formato file traccia",
-           "Template str.format(): {artist} {album} {title} {track_number} {release_year}."),
+           "Track file format",
+           "A str.format() template: {artist} {album} {title} {track_number} {release_year}."),
     _entry("stream_start_timeout", "int", DEFAULT_STREAM_START_TIMEOUT, GROUP_FILES,
-           "Timeout avvio ascolto (s)",
-           "Quanto si aspetta lo storage per ogni passo prima del primo byte di un ascolto (connessione, accesso, apertura del trasferimento). Breve: chi ascolta sta aspettando, e se lo storage non risponde si passa alla copia del sync provider.",
+           "Playback start timeout (s)",
+           "How long the storage is waited for at each step before the first byte of a playback (connection, sign-in, opening the transfer). Short: the listener is waiting, and if the storage does not answer the sync provider's copy is played.",
            minimum=1, maximum=60, step=1),
     _entry("storage_stream_cooldown_seconds", "int", 120, GROUP_FILES,
-           "Pausa storage dopo un ascolto fallito (s)",
-           "Dopo uno storage irraggiungibile durante un ascolto, per questo tempo si ascolta direttamente la copia del sync provider (se c'è) senza riprovare lo storage. 0 = mai.",
+           "Storage rest after a failed playback (s)",
+           "After the storage was unreachable during a playback, for this long the sync provider's copy (if any) is played directly without trying the storage again. 0 means never.",
            minimum=0, maximum=3600, step=10),
 
     # ----- Download / worker -----
     _entry("max_concurrent_downloads", "int", 2, GROUP_DOWNLOADS,
-           "Download concorrenti", "Numero massimo di download in parallelo (worker_concurrency).",
+           "Concurrent downloads", "The most downloads that run in parallel (worker_concurrency).",
            minimum=1, maximum=16, step=1),
     _entry("max_retries", "int", 5, GROUP_DOWNLOADS,
-           "Retry massimi", "Tentativi massimi per un fallimento *transitorio* (i not-found falliscono subito).",
+           "Maximum retries", "The most attempts after a *transient* failure (not-found fails at once).",
            minimum=0, maximum=10, step=1),
     _entry("retry_delay_seconds", "int", 60, GROUP_DOWNLOADS,
-           "Ritardo retry (s)",
-           "Base del backoff esponenziale fra i tentativi: raddoppia a ogni tentativo, con un po' di casualità.",
+           "Retry delay (s)",
+           "Base of the exponential backoff between attempts: it doubles at each attempt, with some randomness.",
            minimum=0, maximum=3600, step=1),
     _entry("retry_max_delay_seconds", "int", 3600, GROUP_DOWNLOADS,
-           "Ritardo retry massimo (s)", "Tetto dell'attesa fra due tentativi.",
+           "Maximum retry delay (s)", "Ceiling of the wait between two attempts.",
            minimum=0, maximum=86400, step=60),
     _entry("provider_cooldown_errors", "int", 5, GROUP_DOWNLOADS,
-           "Pausa provider dopo N errori",
-           "Dopo questi errori transitori consecutivi un provider di download viene saltato per un po': i download che lo trovano in pausa aspettano la fine della pausa invece di consumare i loro tentativi. 0 = mai.",
+           "Provider rest after N errors",
+           "After this many consecutive transient errors a download provider is skipped for a while: downloads that find it resting wait for the rest to end instead of using up their attempts. 0 means never.",
            minimum=0, maximum=100, step=1),
     _entry("provider_cooldown_seconds", "int", 900, GROUP_DOWNLOADS,
-           "Durata pausa provider (s)", "Quanto riposa un provider di download dopo troppi errori consecutivi.",
+           "Provider rest duration (s)", "How long a download provider rests after too many consecutive errors.",
            minimum=60, maximum=86400, step=60),
     _entry("transient_retry_after_hours", "int", 6, GROUP_DOWNLOADS,
-           "Riprova fallimenti transitori dopo (h)",
-           "Il routine dei fallimenti transitori riprova una traccia fallita per un errore temporaneo dopo queste ore.",
+           "Retry transient failures after (h)",
+           "The transient-failures routine retries a track that failed on a temporary error after this many hours.",
            minimum=1, maximum=24 * 30, step=1),
     _entry("transient_retry_max_rounds", "int", 3, GROUP_DOWNLOADS,
-           "Giri massimi per i fallimenti transitori",
-           "Quante volte il routine riprova la stessa traccia, prima di lasciarla fallita.",
+           "Maximum rounds for transient failures",
+           "How many times the routine retries the same track before leaving it failed.",
            minimum=1, maximum=20, step=1),
     _entry("transient_retry_batch_size", "int", 25, GROUP_DOWNLOADS,
-           "Tracce per giro",
-           "Quante tracce il routine rimette in coda ogni volta, per non riversare un intero fallimento di massa sui provider.",
+           "Tracks per round",
+           "How many tracks the routine queues again each time, so a whole mass failure is not poured onto the providers at once.",
            minimum=1, maximum=500, step=1),
     _entry("http_timeout", "int", DEFAULT_HTTP_TIMEOUT, GROUP_DOWNLOADS,
-           "Timeout HTTP (s)", "Timeout per le richieste API di metadati.",
+           "HTTP timeout (s)", "Timeout of the metadata API requests.",
            minimum=1, maximum=120, step=1),
     _entry("download_timeout", "int", DEFAULT_DOWNLOAD_TIMEOUT, GROUP_DOWNLOADS,
-           "Timeout download (s)", "Timeout per il download del singolo file.",
+           "Download timeout (s)", "Timeout of the download of a single file.",
            minimum=5, maximum=1800, step=5),
     _entry("connect_timeout", "int", DEFAULT_CONNECT_TIMEOUT, GROUP_DOWNLOADS,
-           "Timeout connessione (s)",
-           "Timeout per aprire una connessione a un servizio di file (es. lo storage FTP). Breve: un servizio irraggiungibile non tiene fermo il worker.",
+           "Connection timeout (s)",
+           "Timeout for opening a connection to a file service (e.g. the FTP storage). Short: an unreachable service does not hold the worker.",
            minimum=1, maximum=120, step=1),
     _entry("download_soft_time_limit_seconds", "int", 240, GROUP_DOWNLOADS,
-           "Soft time-limit download (s)",
-           "Oltre questo tempo il task tenta di interrompersi con un'eccezione catturabile.",
+           "Download soft time limit (s)",
+           "After this time the task tries to stop itself with a catchable exception.",
            minimum=30, maximum=3600, step=10),
     _entry("download_hard_time_limit_seconds", "int", 300, GROUP_DOWNLOADS,
-           "Hard time-limit download (s)",
-           "Rete di sicurezza: oltre questo tempo il child del worker viene ucciso.",
+           "Download hard time limit (s)",
+           "Safety net: after this time the worker's child process is killed.",
            minimum=60, maximum=3600, step=10),
     _entry("provider_slot_wait_seconds", "int", 120, GROUP_DOWNLOADS,
-           "Attesa posto provider (s)",
-           "Quanto un download attende che un provider con limite di concorrenza si liberi, prima di passare al provider successivo.",
+           "Provider slot wait (s)",
+           "How long a download waits for a provider with a concurrency limit to free up, before moving on to the next provider.",
            minimum=0, maximum=1800, step=10),
 
     # ----- Integrity -----
     _entry("verify_integrity_enabled", "bool", True, GROUP_INTEGRITY,
-           "Verifica integrità", "Verifica che ogni file scaricato sia decodificabile (ffmpeg) prima di accettarlo."),
+           "Integrity check", "Checks that every downloaded file can be decoded (ffmpeg) before accepting it."),
     _entry("verify_duration_tolerance_seconds", "int", 5, GROUP_INTEGRITY,
-           "Tolleranza durata (s)",
-           "Scarto massimo fra durata attesa (metadati) e durata reale del file prima di considerarlo troncato.",
+           "Duration tolerance (s)",
+           "The largest gap between the expected duration (metadata) and the file's real duration before it is considered truncated.",
            minimum=0, maximum=60, step=1),
     _entry("verify_after_upload", "enum", "size", GROUP_INTEGRITY,
-           "Verifica post-upload",
-           "Ricontrollo del file dopo il salvataggio su storage: off | size (dimensione) | full (stream-back + ffmpeg).",
+           "Post-upload check",
+           "Re-check of the file after it is saved to the storage: off | size | full (stream back + ffmpeg).",
            options=("off", "size", "full")),
 
     # ----- Identification & dedup (un solo gruppo, vedi la sua GroupMeta
@@ -759,10 +763,10 @@ CATALOG: tuple[SettingDef, ...] = (
     # diventerebbe impossibile. ``is_available()`` di un provider consulta
     # solo le sue risorse e la sua config, mai il toggle.
     _entry("identification_enabled", "bool", False, GROUP_IDENTIFICATION,
-           "Identificazione audio", "Abilita l'identificazione via fingerprint (richiede un provider configurato).",
+           "Audio identification", "Turns on identification by fingerprint (needs a configured provider).",
            requires=(requires_provider_category("identification"),)),
     _entry("identification_confidence_threshold", "float", 0.90, GROUP_IDENTIFICATION,
-           "Soglia di confidenza", "Score minimo per accettare in automatico un match di fingerprint.",
+           "Confidence threshold", "The lowest score at which a fingerprint match is accepted automatically.",
            minimum=0.0, maximum=1.0, step=0.01,
            requires=(requires_provider_category("identification"),)),
     # requires_setting("identification_enabled"): il call site generico
@@ -771,13 +775,13 @@ CATALOG: tuple[SettingDef, ...] = (
     # l'anti-mislabel rispetta il toggle globale di identificazione senza che
     # un provider lo legga.
     _entry("anti_mislabel_enabled", "bool", False, GROUP_IDENTIFICATION,
-           "Anti-mislabel post-download",
-           "Dopo il download, verifica che l'audio corrisponda a titolo/artista richiesti (richiede identificazione).",
+           "Post-download anti-mislabel",
+           "After the download, checks that the audio matches the requested title/artist (needs identification).",
            requires=(requires_provider_category("identification"), requires_setting("identification_enabled"))),
     _entry("dedup_enabled", "bool", False, GROUP_IDENTIFICATION,
-           "Dedup libreria", "Abilita la deduplicazione per-traccia (tiene la qualità migliore)."),
+           "Library dedup", "Turns on per-track deduplication (keeps the best quality)."),
     _entry("dedup_prefer_lossless", "bool", True, GROUP_IDENTIFICATION,
-           "Preferisci lossless", "A parità di traccia, il lossless batte sempre il lossy."),
+           "Prefer lossless", "For the same track, lossless always beats lossy."),
 
     # ----- Library sync -----
     # L'intervallo di "sync_all_users_saved_tracks" e' ora un routine (vedi
@@ -788,14 +792,15 @@ CATALOG: tuple[SettingDef, ...] = (
     # sync_name or config.sync_provider; if not sync_name: return {'status':
     # 'error', ...}" prima di consultare timeout/interval del probe.
     _entry("playlist_max_tracks", "int", 500, GROUP_PLAYLISTS,
-           "Tracce per playlist", "Numero massimo di tracce di una playlist, propria o seguita: oltre questo limite non si aggiungono tracce e una playlist più lunga non si può seguire.",
+           "Tracks per playlist",
+           "The most tracks one playlist may hold, own or followed. Past it no track can be added, a longer playlist cannot be followed, and a followed playlist that grows past it stops following its source until you raise this.",
            minimum=1, maximum=10000, step=10),
     _entry("full_sync_probe_timeout_seconds", "int", 120, GROUP_LIBRARY_SYNC,
-           "Timeout probe full-sync (s)",
-           "Quanto attendere che il file di prova compaia nel sync provider prima di concludere.",
+           "Full-sync probe timeout (s)",
+           "How long to wait for the test file to appear in the sync provider before concluding.",
            minimum=10, maximum=1800, step=5, requires=(requires_setting("sync_provider"),)),
     _entry("full_sync_probe_interval_seconds", "int", 5, GROUP_LIBRARY_SYNC,
-           "Intervallo poll probe (s)", "Ogni quanto ricontrollare la presenza del file di prova.",
+           "Probe poll interval (s)", "How often to check again whether the test file is there.",
            minimum=1, maximum=60, step=1, requires=(requires_setting("sync_provider"),)),
 
     # ======================= area: system =======================
@@ -805,42 +810,44 @@ CATALOG: tuple[SettingDef, ...] = (
     # (vedi routes/deps.py::get_current_user) — fail-open. fail_safe=True
     # chiude quella finestra: nessun accesso finché lo store non è leggibile.
     _entry("auth_enabled", "bool", False, GROUP_AUTH,
-           "Autenticazione", "Richiedi login per accedere all'app.",
+           "Authentication", "Require sign-in to use the app.",
            fail_safe=True,
            guard_on=(True, _authentication_may_turn_on),
-           confirm_on=(False, "Senza autenticazione chiunque raggiunga questo indirizzo "
-                              "può usare e configurare tutto, come amministratore.")),
+           confirm_on=(False, "Without authentication anyone who can reach this address "
+                              "can use and configure everything, as an administrator.")),
     # fail_safe esplicito benché uguale al default: documenta l'intento (se
     # in futuro il default cambiasse, questa riga non lo seguirebbe da sola).
     _entry("registration_open", "bool", True, GROUP_AUTH,
-           "Registrazione aperta", "Consenti la registrazione di nuovi account.",
+           "Open registration", "Allow new accounts to register.",
            fail_safe=False),
     # System scope, closed by default: a new account out of a provider's sign-in
     # is something an admin opens on purpose (core/provider_login.py).
     _entry(provider_login.POLICY_SETTING_KEY, "enum", provider_login.DEFAULT_POLICY, GROUP_AUTH,
-           "Nuovi account da accesso con provider",
-           "Cosa succede quando qualcuno accede con un account di un provider che nessun utente ha collegato: "
-           "disabled (rifiutato), pending (si crea un account che attende un amministratore) oppure active "
-           "(si crea un account attivo). Chi ha già collegato il provider accede sempre; il ruolo admin non "
-           "viene mai da un provider.",
+           "New accounts from sign-in with a provider",
+           "What happens when someone signs in with a provider account that no user has linked. Whoever linked it "
+           "from their own session always signs in. Refuse: nothing is created. Waits for an administrator: an "
+           "account is created and stays inactive until you activate it in Users. Active account: it is created "
+           "and the person is signed in at once. The account is always a regular user, never an administrator, "
+           "and is never matched to an existing account by name or email. Mind the limits of the provider: some "
+           "services cap the number of users of an app in development mode.",
            options=provider_login.POLICIES,
            fail_safe=provider_login.DEFAULT_POLICY),
     _entry("token_expiry_buffer", "int", 60, GROUP_AUTH,
-           "Buffer scadenza token (s)", "Secondi prima della scadenza per rinnovare un token.",
+           "Token expiry buffer (s)", "Seconds before expiry at which a token is renewed.",
            minimum=0, maximum=600, step=5),
 
     # ----- Ricerca -----
     _entry("search_default_limit", "int", 25, GROUP_SEARCH,
-           "Risultati per provider", "Numero massimo di risultati richiesti a ogni provider (fallback se il provider non ha un limite proprio).",
+           "Results per provider", "The most results asked of each provider (a fallback when the provider has no limit of its own).",
            minimum=1, maximum=100, step=1),
     _entry("search_provider_budget_seconds", "float", 5.0, GROUP_SEARCH,
-           "Budget ricerca (s)", "Tempo massimo di attesa dell'insieme dei provider: uno lento non blocca la ricerca (risultati parziali).",
+           "Search budget (s)", "The longest wait for the providers as a whole: a slow one does not block the search (partial results).",
            minimum=1.0, maximum=30.0, step=0.5),
     _entry("enrichment_budget_seconds", "float", 4.0, GROUP_SEARCH,
-           "Budget arricchimento (s)", "Tempo massimo che una risposta (ricerca, traccia, album, artista) dedica ad arricchirsi con gli altri provider e con la disponibilità nel sync provider: allo scadere risponde con ciò che ha, e un provider che fallisce viene saltato per il resto della richiesta.",
+           "Enrichment budget (s)", "The longest a response (search, track, album, artist) spends enriching itself with the other providers and with availability in the sync provider: when it runs out the response goes out with what it has, and a provider that fails is skipped for the rest of the request.",
            minimum=0.5, maximum=30.0, step=0.5),
     _entry("search_stream_enrich_workers", "int", 8, GROUP_SEARCH,
-           "Worker enrichment stream", "Ricerche di disponibilità nel sync provider eseguite in parallelo durante l'arricchimento dei risultati.",
+           "Stream enrichment workers", "Availability lookups in the sync provider run in parallel while the results are enriched.",
            minimum=1, maximum=32, step=1),
     # NIENTE requires_setting("sync_provider") qui: letto
     # app/services/enrichment.py::_enrich_with_stream_url, il TTL è
@@ -850,45 +857,45 @@ CATALOG: tuple[SettingDef, ...] = (
     # ancora scelto come attivo eserciterebbe comunque questo path: dichiarare
     # il requisito sarebbe falso.
     _entry("sync_availability_cache_ttl_seconds", "int", 180, GROUP_SEARCH,
-           "Cache disponibilità sync (s)", "Per quanto tenere in cache l'esito 'disponibile nel sync' di una traccia, per non ripetere la ricerca.",
+           "Sync availability cache (s)", "How long to cache the 'available in sync' outcome of a track, so the lookup is not repeated.",
            minimum=0, maximum=3600, step=10),
 
     # ----- Reconciliation -----
     _entry("delegation_webhook_enabled", "bool", True, GROUP_RECONCILIATION,
-           "Webhook delegati", "Accetta notifiche push dai download provider esterni (es. un webhook del sistema esterno)."),
+           "Delegation webhook", "Accepts push notifications from external download providers (e.g. a webhook of the external system)."),
     _entry("delegation_poll_interval_seconds", "int", 120, GROUP_RECONCILIATION,
-           "Intervallo poll delega (s)", "Ogni quanto ripollare lo stato di un download delegato (fallback al webhook).",
+           "Delegation poll interval (s)", "How often to poll the state of a delegated download again (the fallback to the webhook).",
            minimum=15, maximum=3600, step=5),
     # requires_setting("sync_provider"): governano solo la propagazione del
     # like al sync provider (i marcatori PendingLike con ``sync_provider``,
     # vedi workers/maintenance.reconcile_like): senza un sync provider attivo
     # il reconciler non ha nulla su cui agire.
     _entry("like_reconcile_interval_seconds", "int", 60, GROUP_RECONCILIATION,
-           "Intervallo riconciliazione like (s)",
-           "Attesa prima del primo nuovo tentativo del 'mi piace' sul sync provider finché la traccia non è indicizzata; raddoppia a ogni tentativo, fino a un'ora.",
+           "Like reconciliation interval (s)",
+           "Wait before the first new attempt of the like on the sync provider until the track is indexed; it doubles at each attempt, up to an hour.",
            minimum=15, maximum=3600, step=5, requires=(requires_setting("sync_provider"),)),
     _entry("like_reconcile_max_age_hours", "int", 6, GROUP_RECONCILIATION,
-           "Scadenza riconciliazione like (ore)",
-           "Oltre questa età un 'mi piace' non ancora propagato al sync provider viene abbandonato (la traccia non è mai comparsa nel sync).",
+           "Like reconciliation expiry (hours)",
+           "Past this age a like not yet propagated to the sync provider is given up (the track never appeared in the sync).",
            minimum=1, maximum=168, step=1, requires=(requires_setting("sync_provider"),)),
     _entry("delegation_max_age_hours", "int", 12, GROUP_RECONCILIATION,
-           "Max-age delega (h)",
-           "Ore di osservazione reale (poll a cui il sistema esterno ha risposto) senza esito, oltre le quali un download delegato è marcato come fallito. I poll saltati o senza risposta non contano.",
+           "Delegation max age (h)",
+           "Hours of real observation (polls the external system answered) without an outcome, after which a delegated download is marked as failed. Skipped polls and polls with no answer do not count.",
            minimum=1, maximum=168, step=1),
     _entry("delegation_max_wait_hours", "int", 72, GROUP_RECONCILIATION,
-           "Attesa massima delega (h)",
-           "Oltre questo tempo dal dispaccio, anche senza abbastanza poll con risposta (sistema esterno irraggiungibile, poll saltati), un download delegato è chiuso come fallito ma resta ritentabile.",
+           "Delegation maximum wait (h)",
+           "After this time from the dispatch, even without enough answered polls (external system unreachable, polls skipped), a delegated download is closed as failed but stays retriable.",
            minimum=1, maximum=720, step=1),
     # L'intervallo dello sweep periodico (workers.maintenance.sweep_delegations)
     # e' ora un routine (vedi GROUP_ROUTINES / core/routines.py:
     # routine.sweep_delegations.*), dinamico — non piu' letto una volta sola
     # all'avvio di beat.
     _entry("delegation_webhook_token", "string", "", GROUP_RECONCILIATION,
-           "Token webhook", "Token segreto che i sistemi esterni includono per autenticare le notifiche push.",
+           "Webhook token", "Secret token that external systems include to authenticate push notifications.",
            secret=True, required=False),
     _entry("public_base_url", "string", "", GROUP_RECONCILIATION,
-           "URL pubblico musizeer",
-           "URL con cui i sistemi esterni raggiungono musizeer (es. http://100.x.y.z:8000), per auto-registrare i webhook. Deve essere raggiungibile DA quel sistema, non dal browser: nella stessa rete Docker usa un URL interno (es. http://frontend).",
+           "Musizeer public URL",
+           "The URL external systems reach Musizeer at (e.g. http://100.x.y.z:8000), to register the webhooks automatically. It must be reachable FROM that system, not from the browser: on the same Docker network use an internal URL (e.g. http://frontend).",
            required=False),
 ) + _download_request_settings() + _routine_settings()
 

@@ -228,7 +228,7 @@ def test_system_area_mapping_exact():
 
     all_expected = set().union(*expected_by_group.values())
     assert _keys_for_area(sc.AREA_SYSTEM) == all_expected
-    assert len(all_expected) == 43
+    assert len(all_expected) == 45
 
 
 def test_routine_settings_are_hidden_from_the_generic_settings_page():
@@ -238,15 +238,15 @@ def test_routine_settings_are_hidden_from_the_generic_settings_page():
         assert sc.get_def(key).hidden is True
 
 
-def test_catalog_area_counts_are_exactly_5_3_44_43():
+def test_catalog_area_counts_are_exactly_5_3_44_45():
     counts = {area: len(_keys_for_area(area)) for area in sc.AREA_ORDER}
     assert counts == {
         sc.AREA_ACCOUNT: 5,
         sc.AREA_PROVIDERS: 3,
         sc.AREA_LIBRARY: 44,
-        sc.AREA_SYSTEM: 43,
+        sc.AREA_SYSTEM: 45,
     }
-    assert sum(counts.values()) == len(sc.CATALOG) == 95
+    assert sum(counts.values()) == len(sc.CATALOG) == 97
 
 
 # ---------------------------------------------------------------------------
@@ -285,11 +285,10 @@ def test_every_provider_declared_setting_lands_in_providers_area_under_its_own_g
 
 
 def test_every_list_and_provider_ref_setting_declares_a_provider_category():
-    # Fase 5a fix 1: `provider_category` esisteva già come campo di SettingDef
-    # ma era dichiarato SOLO dai `provider_ref` — i due `list` del CATALOG
-    # (metadata_provider_priority, download_provider_order) non lo
-    # dichiaravano, costringendo il frontend a tenere una propria mappa
-    # chiave->categoria (esattamente la conoscenza che questo campo esiste
+    # `provider_category` è un campo di SettingDef dichiarato sia dai
+    # `provider_ref` sia dai due `list` del CATALOG (metadata_provider_priority,
+    # download_provider_order): se un `list` non lo dichiarasse, il frontend
+    # dovrebbe tenere una propria mappa chiave->categoria (esattamente la conoscenza che questo campo esiste
     # per evitare di dover duplicare). Verificato sull'intero schema
     # unificato (CATALOG + provider), cosi' una futura impostazione di
     # provider di tipo "list"/"provider_ref" senza categoria fa fallire

@@ -38,7 +38,7 @@ from routes.history import router as history_router
 from services import downloads
 from services.config_manager import ConfigManager
 
-from tests.conftest import FakeAuthManager, FakeRegistry, FakeSyncProvider
+from tests.conftest import FakeAuthManager, FakeDownloadProvider, FakeRegistry, FakeSyncProvider
 
 ISRC_VALUE = "ITUM72300873"
 
@@ -121,6 +121,7 @@ def _client(engine, *, sync=None) -> TestClient:
     registry = FakeRegistry(
         metadata=[_Catalog("primary", _row("primary", "p-1")), _Catalog("secondary", _row("secondary", "s-1"))],
         syncs=[sync] if sync else [],
+        downloads=[FakeDownloadProvider()],
     )
     app.dependency_overrides[get_session] = _session
     app.dependency_overrides[deps.get_config] = lambda: config
@@ -258,7 +259,7 @@ def test_the_library_sync_job_does_not_queue_a_track_in_the_library(engine, queu
     track_id = _own(engine, "sync")
     with Session(engine) as session:
         result = downloads.enqueue_track(
-            _row("secondary", "s-1"), session, registry=FakeRegistry(syncs=[FakeSyncProvider("fakesync")]),
+            _row("secondary", "s-1"), session, registry=FakeRegistry(syncs=[FakeSyncProvider("fakesync")], downloads=[FakeDownloadProvider()]),
         )
 
     assert result.status == downloads.ALREADY_IN_LIBRARY

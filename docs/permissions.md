@@ -276,7 +276,8 @@ with the reason. Only an administrator also gets the setting that holds the fold
 `detail`); a guest gets `null`. While the working folder or the active storage provider's library folder is not set, every
 download route (and an approval, a retry, the likes download) answers **409** `working_folder_not_set` /
 `library_folder_not_set` to whoever asks (`error_detail`, the reason, for an administrator only), and nothing is queued or
-recorded, an approval request included.
+recorded, an approval request included. With the folders set, the same holds while no download provider runs:
+**409** `no_download_provider` (a download queued then could only fail).
 
 ## Provider accounts
 
