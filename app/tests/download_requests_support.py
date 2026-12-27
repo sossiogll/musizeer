@@ -138,7 +138,7 @@ class Harness:
         self.config = ConfigManager(engine=engine)
         self.config.update({"auth_enabled": auth})
         self.delegator = delegator
-        self.registry = FakeRegistry(metadata=metadata or [Catalog()], downloads=[delegator] if delegator else [])
+        self.registry = FakeRegistry(metadata=metadata or [Catalog()], downloads=[delegator or FakeDownloadProvider()])
         self.queued: list[dict] = []
         monkeypatch.setattr(downloads, "get_config", lambda: self.config)
         monkeypatch.setattr(downloads, "queue_download", lambda **kw: self.queued.append(kw))

@@ -104,7 +104,7 @@ How to read it:
 | `worker`, `worker-jobs`, `worker-maintenance` | The three Celery workers, one per queue ([Background work](#background-work)). |
 | `beat` | The one beat. In development it is embedded in `worker-maintenance` (`-B`). |
 | `init` | Applies the database migrations and exits. The API, the workers and beat start after it succeeded. It does not scan the library: that needs providers, which only run once the API has told the gateway what is installed. |
-| `provider-gateway` | Runs the providers ([The provider gateway](#the-provider-gateway-and-the-sandboxes)). Never `privileged`; it needs a seccomp profile and `systempaths=unconfined`. |
+| `provider-gateway` | Runs the providers ([The provider gateway](#the-provider-gateway-and-the-sandboxes)). Not `privileged` (only as a last resort, [deployment.md](deployment.md#when-nothing-else-works-a-privileged-gateway)); it needs a seccomp profile and `systempaths=unconfined`. |
 | `postgres`, `redis` | The database and the broker. |
 
 Volumes: `data` (the application's state), `downloads` (the library and the workspace directory, mounted by the
@@ -316,7 +316,8 @@ another (downloaded by one, stored by another) is staged into the second provide
 call. A provider that has to read or write the user's own folders declares which `folder` setting names them (the
 administrator chooses a root folder and a path inside it; the provider gets the absolute path), and the gateway grants
 those folders after checking them against the root folders the host declared. While the working folder, or the storage
-provider's library folder, is not set, downloads are blocked (`working_folder_not_set`, `library_folder_not_set`). See
+provider's library folder, is not set, downloads are blocked (`working_folder_not_set`, `library_folder_not_set`), and so
+they are while no download provider runs (`no_download_provider`). See
 [ADR-0003](adr/0003-provider-file-exchange-workspace.md) and [`gateway.md`](gateway.md#sockets-volumes-and-permissions).
 
 ## Main flows

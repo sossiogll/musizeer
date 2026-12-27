@@ -35,7 +35,7 @@ from routes.deps import Downloader, get_current_user
 from services.capabilities import Viewer
 from routes.history import get_downloads, retry_download
 
-from tests.conftest import FakeRegistry
+from tests.conftest import FakeDownloadProvider, FakeRegistry
 
 
 # ------------------------------------------------------------------
@@ -62,7 +62,7 @@ def config(engine):
 
 @pytest.fixture
 def registry():
-    return FakeRegistry()
+    return FakeRegistry(downloads=[FakeDownloadProvider()])
 
 
 def _make_user(session, *, role: str = "user", username: str = "alice") -> User:
@@ -180,7 +180,7 @@ def test_retry_is_attributed_to_the_signed_in_user(session, monkeypatch):
     calls = []
     monkeypatch.setattr("services.downloads.queue_download", lambda **kw: calls.append(kw))
 
-    result = retry_download(track_id, session, user=Downloader(user), registry=FakeRegistry(), config=SimpleNamespace(auth_enabled=True), add_to_favorites=None, force=False)
+    result = retry_download(track_id, session, user=Downloader(user), registry=FakeRegistry(downloads=[FakeDownloadProvider()]), config=SimpleNamespace(auth_enabled=True), add_to_favorites=None, force=False)
 
     assert "download_id" in result
     assert calls and calls[0]["user_id"] == user.id
@@ -194,7 +194,7 @@ def test_retry_with_auth_disabled_has_no_requester(session, monkeypatch):
     calls = []
     monkeypatch.setattr("services.downloads.queue_download", lambda **kw: calls.append(kw))
 
-    result = retry_download(track_id, session, user=Downloader(_SYSTEM), registry=FakeRegistry(), config=SimpleNamespace(auth_enabled=False), add_to_favorites=None, force=False)
+    result = retry_download(track_id, session, user=Downloader(_SYSTEM), registry=FakeRegistry(downloads=[FakeDownloadProvider()]), config=SimpleNamespace(auth_enabled=False), add_to_favorites=None, force=False)
 
     assert calls and calls[0]["user_id"] is None
     assert session.get(Download, result["download_id"]).requested_by is None
@@ -203,7 +203,7 @@ def test_retry_with_auth_disabled_has_no_requester(session, monkeypatch):
 def test_retry_missing_track_404s(session, monkeypatch):
     monkeypatch.setattr("services.downloads.queue_download", lambda **kw: None)
     with pytest.raises(HTTPException) as exc:
-        retry_download("does-not-exist", session, user=Downloader(_SYSTEM), registry=FakeRegistry(), config=SimpleNamespace(auth_enabled=False), add_to_favorites=None, force=False)
+        retry_download("does-not-exist", session, user=Downloader(_SYSTEM), registry=FakeRegistry(downloads=[FakeDownloadProvider()]), config=SimpleNamespace(auth_enabled=False), add_to_favorites=None, force=False)
     assert exc.value.status_code == 404
 
 

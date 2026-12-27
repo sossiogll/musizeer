@@ -38,7 +38,7 @@ from services.config_manager import ConfigManager
 from workers import tasks
 
 from tests.database import new_engine
-from tests.conftest import FakeAuthManager, FakeRegistry
+from tests.conftest import FakeAuthManager, FakeDownloadProvider, FakeRegistry
 
 ISRC_VALUE = "USSM10011897"
 DEAD_ID, LIVE_ID = "p-dead", "p-live"
@@ -187,7 +187,7 @@ def test_the_task_receives_the_canonical_identifiers_not_only_the_requests(engin
         find_or_create_track(_row("primary", DEAD_ID), session)
         add_identifiers(find_or_create_track(_row("primary", LIVE_ID), session).internal_id, [_ident("primary", LIVE_ID)], session)
         session.commit()
-        downloads.enqueue_track(_row("secondary", "s-1"), session, registry=FakeRegistry())
+        downloads.enqueue_track(_row("secondary", "s-1"), session, registry=FakeRegistry(downloads=[FakeDownloadProvider()]))
 
     ids = {(i["type"], i["value"]) for i in queued[0]["track_data"]["external_ids"]}
     assert {("primary_id", DEAD_ID), ("primary_id", LIVE_ID), ("secondary_id", "s-1"), ("isrc", ISRC_VALUE)} <= ids

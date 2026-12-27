@@ -44,7 +44,7 @@ from db.track_store import find_or_create_track, track_data_dict
 from services import public_urls
 from services.config_manager import ConfigManager
 from services.download_requests import playlist_spec, request_download
-from services.folders import FoldersNotReady
+from core.download_gate import DownloadsBlocked
 from services.stored_tracks import public_track_dicts
 from services.track_identity import with_sync_aliases
 from services.track_state import annotate_tracks, file_state_of
@@ -386,7 +386,7 @@ def _ask_download(
             session, user, playlist_spec(subset, only_missing=True), favorite_for=None, config=config,
             registry=registry, auth_manager=auth_manager,
         )
-    except FoldersNotReady as blocking:  # downloads are blocked until a folder is set (ADR-0008): the playlist is kept
+    except DownloadsBlocked as blocking:  # downloads are blocked (no folder, no download provider): the playlist is kept
         session.rollback()
         return {"status": DOWNLOAD_BLOCKED, "error_code": blocking.error_code}
     except Exception:  # noqa: BLE001 — the playlist is already kept; the download can be asked again

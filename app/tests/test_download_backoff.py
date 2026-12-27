@@ -70,7 +70,7 @@ def test_the_jitter_spreads_retries_born_together_without_exceeding_the_cap():
 
 def test_a_transient_failure_is_retried_with_the_configured_backoff(engine, config, monkeypatch):
     config.update({"retry_delay_seconds": 120, "retry_max_delay_seconds": 1800, "max_retries": 10})
-    monkeypatch.setattr(tasks, "get_registry", lambda: FakeRegistry())
+    monkeypatch.setattr(tasks, "get_registry", lambda: FakeRegistry(downloads=[FakeDownloadProvider()]))
     monkeypatch.setattr(tasks, "publish_download_progress", lambda *a, **k: None)
     monkeypatch.setattr(tasks, "resolve_storage_provider", lambda registry, name: (None, "disk"))
     monkeypatch.setattr(tasks.DownloadResolver, "resolve",
@@ -181,7 +181,7 @@ def _failed(session, track_id: str, *, age_hours: float, retriable: bool | None)
 def test_the_routine_retries_old_transient_failures_only(engine, config, monkeypatch):
     queued: list[dict] = []
     monkeypatch.setattr(downloads, "queue_download", lambda **kw: queued.append(kw))
-    monkeypatch.setattr(tasks, "get_registry", lambda: FakeRegistry())
+    monkeypatch.setattr(tasks, "get_registry", lambda: FakeRegistry(downloads=[FakeDownloadProvider()]))
     config.update({"transient_retry_after_hours": 6, "transient_retry_max_rounds": 2, "transient_retry_batch_size": 10})
     with Session(engine) as session:
         due = _track(session, "Due")
@@ -237,7 +237,7 @@ def test_a_skipped_cooling_provider_tells_how_long_to_wait(tmp_path):
 
 def test_a_retry_does_not_come_back_before_the_pause_ends(engine, config, monkeypatch):
     config.update({"retry_delay_seconds": 60, "retry_max_delay_seconds": 3600, "max_retries": 5})
-    monkeypatch.setattr(tasks, "get_registry", lambda: FakeRegistry())
+    monkeypatch.setattr(tasks, "get_registry", lambda: FakeRegistry(downloads=[FakeDownloadProvider()]))
     monkeypatch.setattr(tasks, "publish_download_progress", lambda *a, **k: None)
     monkeypatch.setattr(tasks, "resolve_storage_provider", lambda registry, name: (None, "disk"))
     monkeypatch.setattr(tasks.DownloadResolver, "resolve", lambda self, track, workspace, on_trying=None: ResolveResult(

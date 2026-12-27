@@ -25,7 +25,7 @@ from routes.playlists import router as playlists_router
 from services import downloads
 from services.config_manager import ConfigManager
 
-from tests.conftest import FakeAuthManager, FakeRegistry, FakeSyncProvider, make_track
+from tests.conftest import FakeAuthManager, FakeDownloadProvider, FakeRegistry, FakeSyncProvider, make_track
 from tests.database import seed_system_user
 
 
@@ -164,7 +164,7 @@ def build_api(engine, monkeypatch, *, auth: bool = True, syncs=()) -> Api:
             yield s
 
     source = Source()
-    registry = FakeRegistry(metadata=[source], syncs=list(syncs))
+    registry = FakeRegistry(metadata=[source], syncs=list(syncs), downloads=[FakeDownloadProvider()])
     app.dependency_overrides[get_session] = _session
     app.dependency_overrides[deps.get_config] = lambda: config
     app.dependency_overrides[deps.get_registry] = lambda: registry

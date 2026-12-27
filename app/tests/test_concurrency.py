@@ -46,7 +46,7 @@ from services.config_manager import ConfigManager
 from services import downloads, library_jobs, playlists
 from workers import tasks
 
-from tests.conftest import FakeRegistry, make_track
+from tests.conftest import FakeDownloadProvider, FakeRegistry, make_track
 from tests.database import new_engine, seed_parents
 
 pytestmark = pytest.mark.postgresql_only("concurrent writers: SQLite serializes them")
@@ -235,7 +235,7 @@ class _Approval:
         from services import download_requests
         from db.models import User
 
-        from tests.conftest import FakeAuthManager, FakeRegistry
+        from tests.conftest import FakeAuthManager, FakeDownloadProvider, FakeRegistry
         from tests.download_requests_support import tracks_of
 
         user = user or self.user
@@ -245,7 +245,7 @@ class _Approval:
         with Session(self.engine) as session:
             return download_requests.request_download(
                 session, session.get(User, user.id), spec, favorite_for=user.id, config=self.config,
-                registry=FakeRegistry(), auth_manager=FakeAuthManager(),
+                registry=FakeRegistry(downloads=[FakeDownloadProvider()]), auth_manager=FakeAuthManager(),
             )
 
     def decide(self, action: str, request_id: str, who) -> str:
@@ -253,14 +253,14 @@ class _Approval:
         from services import download_requests
         from db.models import User
 
-        from tests.conftest import FakeAuthManager, FakeRegistry
+        from tests.conftest import FakeAuthManager, FakeDownloadProvider, FakeRegistry
 
         with Session(self.engine) as session:
             user = session.get(User, who.id)
             if action == "approve":
                 result = download_requests.approve(
-                    session, request_id, user, note=None, config=self.config, registry=FakeRegistry(),
-                    auth_manager=FakeAuthManager(),
+                    session, request_id, user, note=None, config=self.config,
+                    registry=FakeRegistry(downloads=[FakeDownloadProvider()]), auth_manager=FakeAuthManager(),
                 )
             elif action == "deny":
                 result = download_requests.deny(session, request_id, user, reason=None)
@@ -482,7 +482,7 @@ def test_a_playlist_followed_twice_at_once_is_one_follow(engine, monkeypatch):
     config = ConfigManager(engine=engine)
     config.update({"auth_enabled": False})
     monkeypatch.setattr(downloads, "get_config", lambda: config)
-    registry = FakeRegistry()
+    registry = FakeRegistry(downloads=[FakeDownloadProvider()])
     with Session(engine) as session:
         seed_parents(session, users=["u1"])
     tracks = [make_track(f"Song {n}", provider="p", provider_id=f"t{n}") for n in range(3)]

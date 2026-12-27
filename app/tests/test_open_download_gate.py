@@ -24,7 +24,7 @@ from db.user_service import create_user
 from services import downloads
 from routes.deps import Downloader
 from routes.history import retry_download
-from tests.conftest import FakeRegistry
+from tests.conftest import FakeDownloadProvider, FakeRegistry
 from tests.database import seed_parents
 from workers import maintenance
 
@@ -56,7 +56,7 @@ def _user(session, name: str):
 
 
 def _retry(track_id, session, user, config):
-    return retry_download(track_id, session, Downloader(user), FakeRegistry(), config, add_to_favorites=None, force=False)
+    return retry_download(track_id, session, Downloader(user), FakeRegistry(downloads=[FakeDownloadProvider()]), config, add_to_favorites=None, force=False)
 
 
 def _track(session) -> str:
@@ -230,7 +230,7 @@ def test_attaching_to_another_users_request_keeps_the_followers_favorite(session
                   internal_id=record.internal_id)
     _download_row(session, record.internal_id, ds.DOWNLOADING, requested_by=owner.id)
 
-    downloads.enqueue_track(track, session, user_id=follower.id, favorite_for=follower.id, registry=FakeRegistry())
+    downloads.enqueue_track(track, session, user_id=follower.id, favorite_for=follower.id, registry=FakeRegistry(downloads=[FakeDownloadProvider()]))
 
     markers = session.exec(PendingLike.__table__.select()).all()
     assert [(m.user_id, m.track_id, m.sync_provider) for m in markers] == [(follower.id, record.internal_id, None)]

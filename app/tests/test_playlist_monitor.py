@@ -18,7 +18,7 @@ from db.models import DownloadRequest, Playlist, PlaylistTrack, TrackRecord, Use
 from services import downloads, playlist_monitor, playlists
 from services.config_manager import ConfigManager
 
-from tests.conftest import FakeAuthManager, FakeRegistry, make_track
+from tests.conftest import FakeAuthManager, FakeDownloadProvider, FakeRegistry, make_track
 from tests.playlists_support import Source
 
 
@@ -31,7 +31,7 @@ def host(engine, monkeypatch, sent_tasks):
     monkeypatch.setattr(downloads, "queue_download", lambda **kw: queued.append(kw))
     monkeypatch.setattr(playlist_monitor, "auth_manager_for", lambda store: FakeAuthManager())
     source = Source()
-    registry = FakeRegistry(metadata=[source])
+    registry = FakeRegistry(metadata=[source], downloads=[FakeDownloadProvider()])
     with Session(engine) as session:
         owner = User(username="alice", password_hash="x")
         session.add(owner)

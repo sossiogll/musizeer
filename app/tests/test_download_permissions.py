@@ -33,7 +33,7 @@ from routes.history import router as history_router
 from services import downloads
 from services.config_manager import ConfigManager
 
-from tests.conftest import FakeAuthManager, FakeRegistry, make_track
+from tests.conftest import FakeAuthManager, FakeDownloadProvider, FakeRegistry, make_track
 
 
 class _Catalog(MetadataProvider):
@@ -116,7 +116,7 @@ def mode(request, engine, monkeypatch):
 
     app.dependency_overrides[get_session] = _session
     app.dependency_overrides[deps.get_config] = lambda: config
-    app.dependency_overrides[deps.get_registry] = lambda: FakeRegistry(metadata=[_Catalog()])
+    app.dependency_overrides[deps.get_registry] = lambda: FakeRegistry(metadata=[_Catalog()], downloads=[FakeDownloadProvider()])
     app.dependency_overrides[deps.get_auth_manager] = lambda: FakeAuthManager()
 
     headers, user_id = {}, None
@@ -187,7 +187,7 @@ def test_a_stale_stored_anonymous_downloads_value_has_no_effect(engine, monkeypa
 
     app.dependency_overrides[get_session] = _session
     app.dependency_overrides[deps.get_config] = lambda: config
-    app.dependency_overrides[deps.get_registry] = lambda: FakeRegistry(metadata=[_Catalog()])
+    app.dependency_overrides[deps.get_registry] = lambda: FakeRegistry(metadata=[_Catalog()], downloads=[FakeDownloadProvider()])
     app.dependency_overrides[deps.get_auth_manager] = lambda: FakeAuthManager()
     with TestClient(app) as client:
         resp = client.post("/download/track", json={"provider": "catalog", "id": "x"})

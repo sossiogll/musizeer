@@ -45,7 +45,7 @@ from routes.library import router as library_router
 from services import downloads, favorites
 from services.config_manager import ConfigManager
 
-from tests.conftest import FakeAuthManager, FakeRegistry
+from tests.conftest import FakeAuthManager, FakeDownloadProvider, FakeRegistry
 from tests.database import seed_system_user
 from tests.test_download_permissions import _Catalog
 from tests.test_openapi_responses import assert_conforms
@@ -91,7 +91,7 @@ def _build(engine, monkeypatch, mode: str) -> _Api:
         with Session(engine) as s:
             yield s
 
-    registry = FakeRegistry(metadata=[_Catalog()])
+    registry = FakeRegistry(metadata=[_Catalog()], downloads=[FakeDownloadProvider()])
     app.dependency_overrides[get_session] = _session
     app.dependency_overrides[deps.get_config] = lambda: config
     app.dependency_overrides[deps.get_registry] = lambda: registry
@@ -290,7 +290,7 @@ def test_the_library_download_of_missing_likes_always_favorites(monkeypatch, eng
 
     calls: list[dict] = []
     monkeypatch.setattr(tasks, "engine", engine)
-    monkeypatch.setattr(tasks, "get_registry", lambda: FakeRegistry())
+    monkeypatch.setattr(tasks, "get_registry", lambda: FakeRegistry(downloads=[FakeDownloadProvider()]))
     monkeypatch.setattr(tasks, "publish_download_progress", lambda *a, **k: None)
     monkeypatch.setattr(tasks, "get_config", lambda: ConfigManager(engine=engine))
     monkeypatch.setattr(downloads, "enqueue_track", lambda track, session, **kw: calls.append(kw))
@@ -311,7 +311,7 @@ def test_the_like_is_applied_when_the_track_lands(monkeypatch, engine):
     user = _user(engine, "user")
     track_id = _track_not_in_library(engine)
     with Session(engine) as session:
-        favorites.register_intent(session, user.id, track_id, FakeRegistry())
+        favorites.register_intent(session, user.id, track_id, FakeRegistry(downloads=[FakeDownloadProvider()]))
         dl = Download(track_id=track_id, status=ds.DOWNLOADED, requested_by=user.id)
         session.add(dl)
         session.commit()
@@ -329,7 +329,7 @@ def test_the_like_is_propagated_to_the_sync_provider_on_arrival(engine, monkeypa
     user = _user(engine, "user")
     track_id = _track_not_in_library(engine)
     with Session(engine) as session:
-        favorites.register_intent(session, user.id, track_id, FakeRegistry())
+        favorites.register_intent(session, user.id, track_id, FakeRegistry(downloads=[FakeDownloadProvider()]))
         session.add(Download(track_id=track_id, status=ds.DOWNLOADED))
         session.commit()
         favorites.apply_intents(session, track_id)
@@ -343,7 +343,7 @@ def test_a_failed_download_keeps_the_intent_and_hides_the_pending_heart(make_api
     api = make_api("user")
     track_id = _track_not_in_library(engine, status=ds.DOWNLOADING, requested_by=api.owner)
     with Session(engine) as session:
-        favorites.register_intent(session, api.owner, track_id, FakeRegistry())
+        favorites.register_intent(session, api.owner, track_id, FakeRegistry(downloads=[FakeDownloadProvider()]))
 
     # While it downloads: the pending heart.
     row = _row(api, track_id)
@@ -367,10 +367,10 @@ def test_the_reconciler_applies_an_intent_once_the_track_is_in_the_library(monke
     user = _user(engine, "user")
     track_id = _track_not_in_library(engine, status=ds.FAILED)
     with Session(engine) as session:
-        favorites.register_intent(session, user.id, track_id, FakeRegistry())
+        favorites.register_intent(session, user.id, track_id, FakeRegistry(downloads=[FakeDownloadProvider()]))
         intent_id = session.exec(select(PendingLike.id)).one()
     monkeypatch.setattr(maintenance, "engine", engine)
-    monkeypatch.setattr(maintenance, "get_registry", lambda: FakeRegistry())
+    monkeypatch.setattr(maintenance, "get_registry", lambda: FakeRegistry(downloads=[FakeDownloadProvider()]))
     monkeypatch.setattr(maintenance, "get_config", lambda: SimpleNamespace(get=lambda k, d=None: d))
 
     assert maintenance.reconcile_like.run(pending_like_id=intent_id)["status"] == "awaiting-download"

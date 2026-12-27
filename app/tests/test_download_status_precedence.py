@@ -27,7 +27,7 @@ from services.track_state import file_state_now
 from workers import tasks
 
 from tests.database import new_engine
-from tests.conftest import FakeRegistry, make_track
+from tests.conftest import FakeDownloadProvider, FakeRegistry, make_track
 
 
 @pytest.fixture
@@ -78,7 +78,7 @@ def run_task(engine, monkeypatch):
     cm = ConfigManager(engine=engine)
     cm.update({"max_retries": 0})
     monkeypatch.setattr(tasks, "get_config", lambda: cm)
-    monkeypatch.setattr(tasks, "get_registry", lambda: FakeRegistry())
+    monkeypatch.setattr(tasks, "get_registry", lambda: FakeRegistry(downloads=[FakeDownloadProvider()]))
     monkeypatch.setattr(tasks, "publish_download_progress", lambda *a, **k: None)
     monkeypatch.setattr(tasks, "resolve_storage_provider", lambda registry, name: (None, "disk"))
     monkeypatch.setattr("workers.maintenance.start_reconciliation", lambda *a, **k: True)
@@ -131,8 +131,8 @@ def test_a_live_event_carries_the_file_state_of_its_track(engine, monkeypatch, l
     _in_library(engine, owned)
     _download(engine, missing, live)
 
-    progress.publish_download_progress("dl-1", live, "Owned", owned, FakeRegistry())
-    progress.publish_download_progress("dl-2", live, "Missing", missing, FakeRegistry())
+    progress.publish_download_progress("dl-1", live, "Owned", owned, FakeRegistry(downloads=[FakeDownloadProvider()]))
+    progress.publish_download_progress("dl-2", live, "Missing", missing, FakeRegistry(downloads=[FakeDownloadProvider()]))
 
     assert sent[0]["status"] == live and sent[0]["file_state"] == ds.DOWNLOADED
     assert sent[1]["file_state"] == live
@@ -150,8 +150,8 @@ def test_a_track_in_the_library_is_done_in_the_downloads_counts_whatever_its_att
 
     with Session(engine) as session:
         summary = status_summary(session, None, since=datetime(2026, 1, 1), sync_id_types=[])
-        assert file_state_now(session, owned, FakeRegistry()) == ds.DOWNLOADED
-        assert file_state_now(session, scanned, FakeRegistry()) == ds.DOWNLOADED
+        assert file_state_now(session, owned, FakeRegistry(downloads=[FakeDownloadProvider()])) == ds.DOWNLOADED
+        assert file_state_now(session, scanned, FakeRegistry(downloads=[FakeDownloadProvider()])) == ds.DOWNLOADED
 
     assert summary["phases"]["done"] == 2
     assert summary["phases"]["active"] == 0 and summary["phases"]["failed"] == 0
@@ -189,7 +189,7 @@ def test_the_downloads_list_shows_a_track_in_the_library_as_done_and_never_as_ac
     config.update({"auth_enabled": True})
     app.dependency_overrides[get_session] = _session
     app.dependency_overrides[deps.get_config] = lambda: config
-    app.dependency_overrides[deps.get_registry] = lambda: FakeRegistry()
+    app.dependency_overrides[deps.get_registry] = lambda: FakeRegistry(downloads=[FakeDownloadProvider()])
     app.dependency_overrides[deps.get_auth_manager] = lambda: object()
     headers = {"Authorization": f"Bearer {create_access_token(admin.id, admin.role)}"}
     with TestClient(app) as client:

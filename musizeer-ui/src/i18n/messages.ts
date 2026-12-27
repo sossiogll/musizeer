@@ -420,6 +420,7 @@ export const en = {
       library_duplicates_scan: "Library duplicates scan",
       sweep_workspaces: "Clean up workspaces",
       check_for_updates: "Check for updates",
+      auto_update_providers: "Update providers automatically",
       reconcile_library_files: "Reconcile library files",
       import_existing_library: "Import the existing library",
       retry_transient_failures: "Retry temporary failures",
@@ -441,6 +442,8 @@ export const en = {
       sweep_workspaces: "Removes temporary file workspaces left behind by an interrupted download or stream.",
       check_for_updates:
         "Reads the releases of Musizeer on GitHub once a day and tells Administration when a newer version exists and what updating to it implies. It never updates anything: Musizeer is updated by hand.",
+      auto_update_providers:
+        "Applies by itself the updates the catalogs offer for the installed providers, when they are compatible with this Musizeer and ask for exactly the permissions already approved. Any other update (new or fewer permissions, another contract) waits for an administrator in Providers. Turned off, every update waits.",
       reconcile_library_files:
         "Checks the library against the files the storage really holds: a moved file is found again, a vanished one no longer counts as in the library. Deletes nothing.",
       import_existing_library:
@@ -516,6 +519,7 @@ export const en = {
       library_duplicates_scan: "{{groups_created}} new and {{groups_updated}} updated duplicate groups among {{candidates}} tracks",
       sweep_workspaces: "Removed {{removed}} leftover workspaces",
       check_for_updates: "Read the releases of {{repository}}",
+      auto_update_providers: "{{applied}} providers updated, {{waiting_for_admin}} updates wait for an administrator, {{current}} already up to date",
       reconcile_library_files: "{{relocated}} files found again and {{missing_new}} newly missing among {{entries}} library files",
       import_existing_library: "{{indexed}} audio files added to the library",
       retry_transient_failures: "Queued again {{queued}} of {{candidates}} failed downloads",
@@ -689,6 +693,8 @@ export const en = {
     installedFailed: "The installed providers could not be loaded",
     from: "From {{source}}",
     approvedOn: "Approved {{date}}",
+    updatedAutomaticallyOn: "Updated automatically {{date}}",
+    autoUpdatedToast: "{{name}} was updated automatically",
     updateAvailable: "Update available",
     reviewUpdate: "Review the update of {{name}}",
     updateCheckFailed: "Could not look for an update: {{reason}}",
@@ -1000,6 +1006,7 @@ export const en = {
     already_current: "That provider is already at the version its catalog offers.",
     not_installed: "That provider is not installed.",
     catalog_changed: "The catalog changed while you were looking at it. Look at the new version before approving.",
+    provider_changed: "That provider changed while you were looking at it (another update, or the automatic one). Look at it again.",
     incompatible_provider: "That provider was built for another version of the provider API and cannot be installed here.",
     catalog_invalid: "That is not a usable catalog (it must be a version 2 catalog).",
     catalog_unreachable: "The catalog's server could not be reached.",
@@ -1042,6 +1049,8 @@ export const en = {
       "Downloads are blocked: the working folder is not set. An administrator sets it in Administration › Root folders.",
     library_folder_not_set:
       "Nothing can be stored: the library folder is not set. An administrator sets it in Administration › Root folders.",
+    no_download_provider:
+      "Downloads are blocked: no download provider is running. An administrator installs one in Administration › Providers.",
     root_not_found: "That root folder does not exist any more.",
     root_path_invalid: "A root folder needs an absolute path such as /library, without .. or a double slash, and not / itself.",
     root_label_invalid: "That name is not usable: it must be a short text on one line.",
@@ -1056,6 +1065,13 @@ export const en = {
     folder_leaves_root: "That path leaves its root folder.",
     folder_root_refused: "That root folder is refused by the gateway. Fix it in Root folders or choose another.",
     folder_not_mounted: "That folder is not on a volume mounted in the containers.",
+    mapping_provider_not_found: "That program is not installed, or it does not import into folders of its own.",
+    mapping_path_invalid: "Type the folder as the other program names it: an absolute path such as /music.",
+    mapping_not_located:
+      "The other program did not show where it sees the library. Check that it imports into the library folder, or type its folder.",
+    mapping_verification_unavailable: "The check could not run: a provider did not answer. Try again in a moment.",
+    mapping_not_found: "That mapping does not exist any more.",
+    storage_provider_not_found: "No storage provider is active: choose one in the settings first.",
   },
   folders: {
     blocked: {
@@ -1176,6 +1192,49 @@ export const en = {
       empty: "No folder inside.",
       truncated: "Only the first folders are listed: type the path of the one you want.",
       free: "{{size}} free",
+    },
+    tools: {
+      heading: "Other tools",
+      intro:
+        "The programs that put files into the library or read it, and the folder each of them calls the library. A program that imports by itself is mapped by a probe: a small folder Musizeer puts into the library and asks it to find.",
+      loadFailed: "Could not load the other tools",
+      empty: "No installed provider imports into the library by itself or reads it.",
+      libraryNotSet: "Set the library folder first: there is nothing to map yet.",
+      importsInto: "Imports into",
+      importRootsUnknown: "It did not say where it imports.",
+      notMapped: "{{folder}} is not mapped to the library: files it imports there stay out of Musizeer's library.",
+      mapping: "{{folder}} is the library",
+      method: {
+        probe: "found by the probe",
+        suffix: "found from a file it imported",
+        typed: "typed",
+      },
+      state: {
+        verified: "Verified",
+        typed: "Not checked",
+        failed: "Not found",
+        verify_again: "Verify again",
+        not_verified: "Not verified",
+      },
+      verify: "Verify",
+      verifyLabel: "Verify where {{name}} sees the library",
+      verified: "{{name}} sees the library as {{folder}}",
+      verifyFailed: "Could not verify the folder",
+      type: "Type the folder",
+      typeLabel: "Folder of {{name}}",
+      typePlaceholder: "/music",
+      save: "Save",
+      cancel: "Cancel",
+      saved: "Folder saved",
+      saveFailed: "Could not save the folder",
+      remove: "Remove the mapping of {{folder}}",
+      removed: "Mapping removed",
+      removeFailed: "Could not remove the mapping",
+      notice:
+        "Last import: {{outside}} file(s) outside the library you declared, {{unconfirmed}} not found in the library. Verify the folder again.",
+      readsLibrary: "Reads the library",
+      musicServerHint:
+        "The full-sync verification of Settings › Library is the check. Give the music server the library folder only, never the downloads folder.",
     },
   },
   playlists: {
@@ -2023,6 +2082,7 @@ export const it: Translations<typeof en> = {
       library_duplicates_scan: "Scansione duplicati libreria",
       sweep_workspaces: "Pulizia cartelle di lavoro",
       check_for_updates: "Controllo aggiornamenti",
+      auto_update_providers: "Aggiorna i provider automaticamente",
       reconcile_library_files: "Riconcilia i file della libreria",
       import_existing_library: "Importa la libreria esistente",
       retry_transient_failures: "Riprova i fallimenti temporanei",
@@ -2043,6 +2103,8 @@ export const it: Translations<typeof en> = {
       sweep_workspaces: "Rimuove le cartelle temporanee rimaste da un download o uno streaming interrotto.",
       check_for_updates:
         "Legge una volta al giorno le release di Musizeer su GitHub e avvisa in Amministrazione quando esiste una versione più nuova e cosa comporta aggiornare. Non aggiorna mai nulla: Musizeer si aggiorna a mano.",
+      auto_update_providers:
+        "Applica da solo gli aggiornamenti che i cataloghi offrono per i provider installati, quando sono compatibili con questo Musizeer e chiedono esattamente i permessi già approvati. Ogni altro aggiornamento (permessi nuovi o in meno, un altro contratto) aspetta un amministratore in Provider. Spento, ogni aggiornamento aspetta.",
       reconcile_library_files:
         "Confronta la libreria con i file che lo storage contiene davvero: un file spostato si ritrova, uno sparito non conta più come in libreria. Non cancella nulla.",
       import_existing_library:
@@ -2118,6 +2180,7 @@ export const it: Translations<typeof en> = {
       library_duplicates_scan: "{{groups_created}} gruppi di duplicati nuovi e {{groups_updated}} aggiornati su {{candidates}} brani",
       sweep_workspaces: "Rimosse {{removed}} cartelle di lavoro rimaste",
       check_for_updates: "Lette le release di {{repository}}",
+      auto_update_providers: "{{applied}} provider aggiornati, {{waiting_for_admin}} aggiornamenti aspettano un amministratore, {{current}} già aggiornati",
       reconcile_library_files: "{{relocated}} file ritrovati e {{missing_new}} nuovi mancanti su {{entries}} file della libreria",
       import_existing_library: "{{indexed}} file audio aggiunti alla libreria",
       retry_transient_failures: "Rimessi in coda {{queued}} download falliti su {{candidates}}",
@@ -2291,6 +2354,8 @@ export const it: Translations<typeof en> = {
     installedFailed: "Impossibile caricare i provider installati",
     from: "Da {{source}}",
     approvedOn: "Approvato {{date}}",
+    updatedAutomaticallyOn: "Aggiornato automaticamente {{date}}",
+    autoUpdatedToast: "{{name}} è stato aggiornato automaticamente",
     updateAvailable: "Aggiornamento disponibile",
     reviewUpdate: "Esamina l'aggiornamento di {{name}}",
     updateCheckFailed: "Impossibile cercare un aggiornamento: {{reason}}",
@@ -2600,6 +2665,7 @@ export const it: Translations<typeof en> = {
     already_current: "Quel provider è già alla versione che il suo catalogo offre.",
     not_installed: "Quel provider non è installato.",
     catalog_changed: "Il catalogo è cambiato mentre lo guardavi. Guarda la nuova versione prima di approvare.",
+    provider_changed: "Quel provider è cambiato mentre lo guardavi (un altro aggiornamento, o quello automatico). Guardalo di nuovo.",
     incompatible_provider: "Quel provider è stato costruito per un'altra versione dell'API dei provider e non si può installare qui.",
     catalog_invalid: "Questo non è un catalogo utilizzabile (deve essere un catalogo versione 2).",
     catalog_unreachable: "Il server del catalogo non è raggiungibile.",
@@ -2642,6 +2708,8 @@ export const it: Translations<typeof en> = {
       "I download sono bloccati: la cartella di lavoro non è impostata. Un amministratore la imposta in Amministrazione › Cartelle radice.",
     library_folder_not_set:
       "Non si può salvare nulla: la cartella della libreria non è impostata. Un amministratore la imposta in Amministrazione › Cartelle radice.",
+    no_download_provider:
+      "I download sono bloccati: nessun provider di download è attivo. Un amministratore ne installa uno in Amministrazione › Provider.",
     root_not_found: "Quella cartella radice non esiste più.",
     root_path_invalid: "Una cartella radice vuole un percorso assoluto come /library, senza .. né doppie barre, e non / stesso.",
     root_label_invalid: "Quel nome non è utilizzabile: deve essere un testo breve su una riga.",
@@ -2656,6 +2724,13 @@ export const it: Translations<typeof en> = {
     folder_leaves_root: "Quel percorso esce dalla sua cartella radice.",
     folder_root_refused: "Quella cartella radice è rifiutata dal gateway. Sistemala in Cartelle radice o scegline un'altra.",
     folder_not_mounted: "Quella cartella non sta su un volume montato nei container.",
+    mapping_provider_not_found: "Quel programma non è installato, o non importa in cartelle sue.",
+    mapping_path_invalid: "Scrivi la cartella come la chiama l'altro programma: un percorso assoluto come /music.",
+    mapping_not_located:
+      "L'altro programma non ha detto dove vede la libreria. Controlla che importi nella cartella della libreria, o scrivi la sua cartella.",
+    mapping_verification_unavailable: "Il controllo non è partito: un provider non ha risposto. Riprova tra poco.",
+    mapping_not_found: "Quella corrispondenza non esiste più.",
+    storage_provider_not_found: "Nessun provider di archiviazione è attivo: scegline uno nelle impostazioni.",
   },
   folders: {
     blocked: {
@@ -2776,6 +2851,49 @@ export const it: Translations<typeof en> = {
       empty: "Nessuna cartella al suo interno.",
       truncated: "Sono elencate solo le prime cartelle: scrivi il percorso di quella che vuoi.",
       free: "{{size}} liberi",
+    },
+    tools: {
+      heading: "Altri programmi",
+      intro:
+        "I programmi che mettono file nella libreria o la leggono, e la cartella che ognuno chiama libreria. Un programma che importa da sé si collega con una sonda: una piccola cartella che Musizeer mette nella libreria e gli chiede di trovare.",
+      loadFailed: "Impossibile caricare gli altri programmi",
+      empty: "Nessun provider installato importa da sé nella libreria o la legge.",
+      libraryNotSet: "Imposta prima la cartella della libreria: non c'è ancora nulla da collegare.",
+      importsInto: "Importa in",
+      importRootsUnknown: "Non ha detto dove importa.",
+      notMapped: "{{folder}} non è collegata alla libreria: i file che vi importa restano fuori dalla libreria di Musizeer.",
+      mapping: "{{folder}} è la libreria",
+      method: {
+        probe: "trovata con la sonda",
+        suffix: "trovata da un file che ha importato",
+        typed: "scritta a mano",
+      },
+      state: {
+        verified: "Verificata",
+        typed: "Non controllata",
+        failed: "Non trovata",
+        verify_again: "Da verificare di nuovo",
+        not_verified: "Non verificata",
+      },
+      verify: "Verifica",
+      verifyLabel: "Verifica dove {{name}} vede la libreria",
+      verified: "{{name}} vede la libreria come {{folder}}",
+      verifyFailed: "Impossibile verificare la cartella",
+      type: "Scrivi la cartella",
+      typeLabel: "Cartella di {{name}}",
+      typePlaceholder: "/music",
+      save: "Salva",
+      cancel: "Annulla",
+      saved: "Cartella salvata",
+      saveFailed: "Impossibile salvare la cartella",
+      remove: "Rimuovi il collegamento di {{folder}}",
+      removed: "Collegamento rimosso",
+      removeFailed: "Impossibile rimuovere il collegamento",
+      notice:
+        "Ultimo import: {{outside}} file fuori dalla libreria dichiarata, {{unconfirmed}} non trovati nella libreria. Verifica di nuovo la cartella.",
+      readsLibrary: "Legge la libreria",
+      musicServerHint:
+        "Il controllo è la verifica del full-sync in Impostazioni › Libreria. Al server musicale dai solo la cartella della libreria, mai quella dei download.",
     },
   },
   playlists: {
