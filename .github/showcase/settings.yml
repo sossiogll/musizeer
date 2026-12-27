@@ -1,0 +1,6 @@
+language: en
+color: "#8539EF"
+since: 2026
+cover: .github/showcase/cover.png
+demo: image
+demo_media: .github/showcase/install-permissions.png
